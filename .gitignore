@@ -1,0 +1,16 @@
+# data (too big for git)
+data/raw/
+data/processed/
+graphhopper/graph-cache/
+
+# secrets
+.env
+
+# python
+__pycache__/
+.venv/
+*.pyc
+
+# node
+node_modules/
+.next/
