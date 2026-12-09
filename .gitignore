@@ -16,3 +16,6 @@ node_modules/
 .next/
 #Grasshopper - Routing engine
 graphhopper/*.jar
+# logs & caches
+graphhopper/logs/
+.pytest_cache/

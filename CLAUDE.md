@@ -13,6 +13,12 @@ This is a resume / portfolio project. The owner (Ritvik) is learning as he build
 
 ## Working agreement (read first)
 
+- **Split of work:** Claude writes plumbing (DB/SQL, API wiring, configs, imports, scripts)
+  and the **tests**. Core formulas (scoring factors, normalization, weighting, intent→params
+  mapping) are left as `TODO(Ritvik)` stubs that raise `NotImplementedError`, with docstrings
+  and failing tests. Ritvik implements them until `pytest` passes. Don't fill in a
+  `TODO(Ritvik)` function unless he explicitly asks; explain and hint instead.
+
 
 - Config, boilerplate, Docker and setup scripts: you can fix these directly.
 - Keep changes **minimal and scoped** to what was asked. Show what you changed.
@@ -74,11 +80,17 @@ routewise/
 │   ├── requirements.txt        # osmium, psycopg[binary], python-dotenv, httpx
 │   ├── sql/001_schema.sql      # pois + roads tables, GIST indexes
 │   ├── app/
-│   │   └── routing.py          # GraphHopper client: get_routes(), Route.main_road_share
+│   │   ├── db.py               # get_conn() from .env
+│   │   ├── routing.py          # GraphHopper client: get_routes(), Route.main_road_share
+│   │   ├── hours.py            # is_open(): OSM hours, else assumed category defaults
+│   │   ├── sampling.py         # sample_route(): point every 50 m with ETA + slowdown factor
+│   │   └── spatial.py          # find_pois_along(), roads_along(): batched PostGIS lookups
 │   ├── scripts/
 │   │   ├── load_osm.py         # pyosmium → PostGIS
 │   │   ├── audit_coverage.py
-│   │   └── test_routing.py
+│   │   ├── test_routing.py
+│   │   └── demo_spatial.py
+│   ├── pytest.ini              # run tests from repo root: pytest backend -v
 │   └── tests/
 ├── graphhopper/                # config.yml (committed); jar, graph-cache/, logs/ ignored
 ├── docs/data_audit.md
