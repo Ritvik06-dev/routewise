@@ -1,0 +1,143 @@
+# RouteWise — The Custom Safety Engine
+
+> Don't just find the fastest route, build your own definition of a safe route.
+
+A web app where a user describes in plain language what "safe" means to them
+(e.g. "delivery rider at night, need fuel pumps and repair shops"). A local LLM turns
+that into scoring parameters, and the app compares **Fastest vs Safest** routes across
+**Bangalore** with an explainable 0–100 safety score.
+
+This is a resume / portfolio project. The owner (Ritvik) is learning as he builds.
+
+---
+
+## Working agreement (read first)
+
+
+- Config, boilerplate, Docker and setup scripts: you can fix these directly.
+- Keep changes **minimal and scoped** to what was asked. Show what you changed.
+- Never edit or print the contents of `.env`. Never commit `data/`, the GraphHopper jar,
+  `graph-cache/` or `logs/`.
+- Commits are per **phase** (not "day"), e.g. `Phase 4: scoring engine ...`.
+
+## Environment
+
+- **Windows 11, PowerShell, VS Code.** Use PowerShell syntax:
+  - `curl.exe` (not `curl`, which is an alias for Invoke-WebRequest)
+  - `mkdir a, b, c` (no `mkdir -p`)
+  - venv activation: `backend\.venv\Scripts\Activate.ps1`
+- Global Python is 3.14, but **always use the project venv** at `backend\.venv`.
+- Hardware: 24 GB RAM, RTX 3050 6 GB VRAM.
+- Docker Desktop runs PostGIS and GraphHopper.
+- Ollama runs natively on Windows with `qwen3:8b` (≈6 GB, runs ~30% CPU / 70% GPU).
+  `qwen3:4b` is the fallback if the parser is too slow.
+
+## Services & ports
+
+| Service | How it runs | Port |
+|---|---|---|
+| PostGIS (`routewise-db`) | `postgis/postgis:16-3.4` in Docker | **5433** on host → 5432 |
+| GraphHopper (`routewise-graphhopper`) | `graphhopper-web-10.2.jar` on `eclipse-temurin:21-jre` | **8989** (API + `/maps/` UI), 8990 admin |
+| Ollama | native Windows app | 11434 |
+
+GraphHopper 10.2 was chosen over 11.x because 11 needs Java 25.
+`graphhopper/config.yml` is the official 10.x `config-example.yml` with three edits:
+`datareader.file: /data/bangalore.osm.pbf`, and both `bind_host` values set to `0.0.0.0`
+(required inside Docker). Currently only the `car` profile exists (also used for two-wheelers);
+`foot`/`bike` profiles will be added later.
+
+## Common commands
+
+```powershell
+cd C:\Users\Ritvik\routewise
+backend\.venv\Scripts\Activate.ps1
+docker compose up -d
+docker compose logs --tail 20 graphhopper      # wait for "Started Server"
+curl.exe http://localhost:8989/info
+
+python backend\scripts\load_osm.py             # (re)load POIs + roads into PostGIS
+python backend\scripts\audit_coverage.py       # data coverage report
+python backend\scripts\test_routing.py         # routing smoke test
+```
+
+## Repo layout
+
+```
+routewise/
+├── CLAUDE.md
+├── docker-compose.yml          # db + graphhopper
+├── .env / .env.example         # POSTGRES_*, OLLAMA_URL, OLLAMA_MODEL
+├── data/                       # gitignored
+│   ├── raw/southern-zone-latest.osm.pbf     (Geofabrik, ~518 MB)
+│   └── processed/bangalore.osm.pbf          (osmium bbox 77.40,12.80,77.85,13.15)
+├── backend/
+│   ├── requirements.txt        # osmium, psycopg[binary], python-dotenv, httpx
+│   ├── sql/001_schema.sql      # pois + roads tables, GIST indexes
+│   ├── app/
+│   │   └── routing.py          # GraphHopper client: get_routes(), Route.main_road_share
+│   ├── scripts/
+│   │   ├── load_osm.py         # pyosmium → PostGIS
+│   │   ├── audit_coverage.py
+│   │   └── test_routing.py
+│   └── tests/
+├── graphhopper/                # config.yml (committed); jar, graph-cache/, logs/ ignored
+├── docs/data_audit.md
+└── frontend/                   # Phase 6 (Next.js + TypeScript + MapLibre)
+```
+
+## Data model (PostGIS, SRID 4326)
+
+- `pois(osm_type, osm_id, category, subtype, name, opening_hours, tags jsonb, geom Point)`
+  - categories: `medical, pharmacy, police, fuel, ev_charging, food, atm, repair, shop,
+    transit (bus_stop / metro / rail), lighting (street_lamp), surveillance`
+  - ways (e.g. hospital outlines) are stored as their centroid
+- `roads(osm_id, highway, name, lit, oneway, maxspeed, geom LineString)`
+
+## Data audit findings (drive the scoring design)
+
+- Opening hours are rare: food 11.9%, everything else < 9%, police/CCTV 0%.
+- `lit` tags are rare: residential 0.6%, primary 14%, trunk 33%; motorways often `lit=no`.
+- Counts: food 6,416 · street lamps 6,106 · transit 3,896 · CCTV 2,984 · medical 2,294 ·
+  police 148 · EV charging 46.
+
+## Key design rules
+
+1. **The LLM outputs parameters only** (persona, POI weights, factor weights, mode, time,
+   max detour), validated by Pydantic with a fallback to persona presets.
+   Our code — not the LLM — turns them into GraphHopper custom models.
+2. **Missing data ≠ bad.** Every signal is *known good / known bad / unknown*.
+   Unknown gets a neutral value and lowers a separate **confidence** score.
+3. **Opening hours:** each POI has `hours_source = osm | assumed`. Assumed hours come from
+   a documented category default table (hospital/police/ATM 24/7, cafes ~8–23, etc.)
+   and count for less than real hours.
+4. **Lighting:** OSM `lit` tag → VIIRS night-lights brightness → road-class prior.
+5. **GraphHopper wants `[lon, lat]`**; our Python API takes `(lat, lon)`. Watch the order.
+6. **GraphHopper has no traffic**, so times are optimistic (6 km in 6 min). Apply a city
+   slowdown factor when estimating arrival times for the opening-hours check.
+7. All scoring factors are normalized to 0–1 before weighting; final score 0–100 with a
+   per-factor breakdown. Never just count POIs: check open-at-ETA and spread along the route
+   (20 clustered POIs must score lower than 10 evenly spread).
+
+## Phase status
+
+- [x] **Phase 1** — project skeleton, PostGIS via Docker, Bangalore OSM extract
+- [x] **Phase 2** — pyosmium loader into PostGIS, data coverage audit
+- [x] **Phase 3** — self-hosted GraphHopper 10.2 + Python routing client with alternatives
+- [ ] **Phase 4** — scoring engine: route sampling, ETA, PostGIS POI lookup, opening-hours
+      check, normalized factors, three-state signals, confidence, VIIRS lighting, pytest
+- [ ] **Phase 5** — intent parser (Ollama structured output, thinking off, Pydantic,
+      25-prompt eval, qwen3:8b vs 4b) + FastAPI (`/parse-intent`, `/routes/compare`,
+      `/personas`, `/geocode` via Geoapify, cached)
+- [ ] **Phase 6** — frontend: Next.js + TypeScript + MapLibre (OpenFreeMap tiles),
+      types generated with `openapi-typescript`, persona chips, comparison cards, colored pins
+- [ ] **Phase 7** — safety-biased routing via GraphHopper custom models (dark-zone areas,
+      main-road preference, max detour) + foot/bike profiles
+- [ ] **Phase 8** — deploy (Vercel + VM; hosted LLM or preset mode for the demo), README,
+      demo video
+
+## Conventions
+
+- Python: type hints, `pathlib`, `psycopg` 3, `httpx`, small functions, tests in `backend/tests`.
+- TypeScript (frontend): strict mode, types generated from the FastAPI OpenAPI schema.
+- Map pin colors: red = medical, blue = cameras, green = open shops, yellow = fuel/charging.
+- Attribution required on the map: "© OpenStreetMap contributors".
