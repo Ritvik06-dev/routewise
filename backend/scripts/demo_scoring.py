@@ -19,7 +19,7 @@ with get_conn() as conn:
         for i, r in enumerate(results, start=1):
             s = r.score
             print(f"\nRoute {i}: {r.route.distance_m / 1000:.1f} km, "
-                  f"~{r.samples[-1].eta - departure} | SCORE {s.total:.0f}/100 "
+                  f"~{(r.samples[-1].eta - departure).total_seconds() / 60:.0f} min | SCORE {s.total:.0f}/100 "
                   f"(confidence {s.confidence:.0f}%)")
             for f in s.factors:
                 print(f"   {f.name:<13} {f.score:4.2f} x {f.weight:4.2f} = "

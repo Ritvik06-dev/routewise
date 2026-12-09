@@ -139,7 +139,7 @@ routewise/
 - [x] **Phase 1** — project skeleton, PostGIS via Docker, Bangalore OSM extract
 - [x] **Phase 2** — pyosmium loader into PostGIS, data coverage audit
 - [x] **Phase 3** — self-hosted GraphHopper 10.2 + Python routing client with alternatives
-- [ ] **Phase 4** — scoring engine: route sampling, ETA, PostGIS POI lookup, opening-hours
+- [x] **Phase 4** — scoring engine: route sampling, ETA, PostGIS POI lookup, opening-hours
       check, normalized factors, three-state signals, confidence, VIIRS lighting, pytest
 - [ ] **Phase 5** — intent parser (Ollama structured output, thinking off, Pydantic,
       25-prompt eval, qwen3:8b vs 4b) + FastAPI (`/parse-intent`, `/routes/compare`,

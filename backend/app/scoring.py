@@ -20,7 +20,8 @@ ACTIVITY_CATEGORIES = {"food", "shop", "fuel", "pharmacy", "medical",
                        "police", "atm", "repair", "ev_charging"}
 
 COVERAGE_WINDOW_M = 200.0          # "is something open in every 200 m of the route?"
-GAP_CAP_M = 1000.0                 # 1 km with nothing open => dark_gap scores 0
+GAP_CAP_M = 3000.0                 # 3 km with nothing open => dark_gap scores 0
+                                   # (1 km was too harsh: every 16 km Bangalore route scored 0)
 SURVEILLANCE_TARGET_PER_KM = 5.0   # 5 mapped cameras per km => full marks
 TRANSIT_TARGET_PER_KM = 3.0        # 3 stops in service per km => full marks
 
@@ -208,8 +209,9 @@ def score_route(route: Route, samples: list[SamplePoint], pois: list[NearbyPOI],
     if profile.essentials:
         found = [c for c in profile.essentials if c in open_categories]
         essentials = len(found) / len(profile.essentials)
-        essentials_detail = (f"passes an open {', '.join(found) or 'nothing'} "
-                             f"(wanted: {', '.join(profile.essentials)})")
+        missing = [c for c in profile.essentials if c not in found]
+        essentials_detail = (f"open on the way: {', '.join(found) or 'none'}"
+                             + (f" | missing: {', '.join(missing)}" if missing else ""))
         essentials_conf = hours_conf
     else:
         essentials, essentials_detail, essentials_conf = 1.0, "no specific places requested", 1.0
