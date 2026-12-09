@@ -9,5 +9,17 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
 
+  graphhopper:
+    image: eclipse-temurin:21-jre
+    container_name: routewise-graphhopper
+    restart: unless-stopped
+    working_dir: /gh
+    command: java -Xms1g -Xmx3g -jar graphhopper-web-10.2.jar server config.yml
+    volumes:
+      - ./graphhopper:/gh
+      - ./data/processed:/data:ro
+    ports:
+      - "8989:8989"
+
 volumes:
   pgdata:

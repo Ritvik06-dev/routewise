@@ -1,0 +1,198 @@
+2026-12-09 08:14:07.141 [main] INFO  i.d.core.server.DefaultServerFactory - Registering jersey handler with root path prefix: /
+2026-12-09 08:14:07.145 [main] INFO  i.d.core.server.DefaultServerFactory - Registering admin handler with root path prefix: /
+2026-12-09 08:14:07.424 [main] INFO  io.dropwizard.assets.AssetsBundle - Registering AssetBundle with name: assets for path /maps/*
+2026-12-09 08:14:07.425 [main] INFO  io.dropwizard.assets.AssetsBundle - Registering AssetBundle with name: webjars for path /webjars/*
+2026-12-09 08:14:07.435 [main] INFO  i.d.core.server.ServerFactory - Starting GraphHopperApplication
+                        _     _
+   __ _ _ __ __ _ _ __ | |__ | |__   ___  _ __  _ __   ___ _ __
+  / _` | '__/ _` | '_ \| '_ \| '_ \ / _ \| '_ \| '_ \ / _ \ '__|
+ | (_| | | | (_| | |_) | | | | | | | (_) | |_) | |_) |  __/ |
+  \__, |_|  \__,_| .__/|_| |_|_| |_|\___/| .__/| .__/ \___|_|
+  |___/          |_|                     |_|   |_|
+2026-12-09 08:14:07.554 [main] INFO  o.e.jetty.setuid.SetUIDListener - Opened application@2acbc859{HTTP/1.1, (http/1.1)}{localhost:8989}
+2026-12-09 08:14:07.555 [main] INFO  o.e.jetty.setuid.SetUIDListener - Opened admin@6ab7ce48{HTTP/1.1, (http/1.1)}{0.0.0.0:8990}
+2026-12-09 08:14:07.565 [main] INFO  org.eclipse.jetty.server.Server - jetty-10.0.23; built: 2024-08-14T01:14:42.815Z; git: 570aa4a1395ca8f9f800045f3a1fe5fe3af9a598; jvm 21.0.13.1+2-LTS
+2026-12-09 08:14:07.585 [main] INFO  com.graphhopper.GraphHopper - version 10.2|2025-01-20T08:40:08Z (9,23,7,5,2,9)
+2026-12-09 08:14:07.985 [main] INFO  com.graphhopper.GraphHopper - No custom areas are used, custom_areas.directory not given
+2026-12-09 08:14:08.003 [main] INFO  com.graphhopper.GraphHopper - No country rules available
+2026-12-09 08:14:08.003 [main] INFO  com.graphhopper.GraphHopper - start creating graph from /data/bangalore.osm.pbf
+2026-12-09 08:14:08.039 [main] INFO  com.graphhopper.GraphHopper - using car|RAM_STORE|2D|no_turn_cost|nodes:9,edges:23,geometry:7,location_index:5,string_index:2,nodesCH:0,shortcuts:9, memory:totalMB:1024, usedMB:58
+2026-12-09 08:14:08.061 [main] INFO  c.g.reader.osm.WaySegmentParser - Start reading OSM file: '/data/bangalore.osm.pbf'
+2026-12-09 08:14:08.062 [main] INFO  c.g.reader.osm.WaySegmentParser - pass1 - start
+2026-12-09 08:14:09.048 [main] INFO  c.g.reader.osm.WaySegmentParser - pass1 - start reading OSM ways
+2026-12-09 08:14:10.012 [main] INFO  c.g.reader.osm.WaySegmentParser - pass1 - start reading OSM relations
+2026-12-09 08:14:10.044 [main] INFO  c.g.reader.osm.WaySegmentParser - pass1 - finished, processed ways: 1,114,470, accepted ways: 210,182, way nodes: 781,856, relations: 5,569, totalMB:1024, usedMB:348
+2026-12-09 08:14:10.045 [main] INFO  c.g.reader.osm.WaySegmentParser - pass1 - finished, took: 1.98s
+2026-12-09 08:14:10.047 [main] INFO  c.g.reader.osm.WaySegmentParser - Creating graph. Node count (pillar+tower): 781856, totalMB:1024, usedMB:348
+2026-12-09 08:14:10.047 [main] INFO  c.g.reader.osm.WaySegmentParser - pass2 - start
+2026-12-09 08:14:10.067 [main] INFO  c.g.reader.osm.WaySegmentParser - pass2 - start reading OSM nodes
+2026-12-09 08:14:11.019 [main] INFO  c.g.reader.osm.WaySegmentParser - pass2 - start reading OSM ways
+2026-12-09 08:14:13.740 [main] INFO  c.g.reader.osm.WaySegmentParser - pass2 - start reading OSM relations
+2026-12-09 08:14:13.742 [main] INFO  c.g.reader.osm.WaySegmentParser - pass2 - finished, processed ways: 1,114,470, way nodes: 781,856, nodes with tags: 23,837, node tag capacity: 1,056,768, ignored barriers at junctions: 89
+2026-12-09 08:14:13.742 [main] INFO  c.g.reader.osm.WaySegmentParser - pass2 - finished, took: 3.70s
+2026-12-09 08:14:13.746 [main] INFO  c.g.reader.osm.WaySegmentParser - Finished reading OSM file. pass1: 1s,  pass2: 3s,  total: 5s
+2026-12-09 08:14:13.747 [main] INFO  c.graphhopper.reader.osm.OSMReader - Finished reading OSM file: /data/bangalore.osm.pbf, nodes: 385,477, edges: 472,837, zero distance edges: 16,114
+2026-12-09 08:14:13.753 [main] INFO  c.g.r.s.PrepareRoutingSubnetworks - Start marking subnetworks, prepare.min_network_size: 200, threads: 1, nodes: 385,477, edges: 472,837, jobs: [car_subnetwork|com.graphhopper.routing.weighting.custom.CustomWeighting@2ddb3ae8], totalMB:1024, usedMB:372
+2026-12-09 08:14:14.088 [ForkJoinPool-1-worker-1] INFO  c.g.r.s.PrepareRoutingSubnetworks - car - Found 223645 subnetworks (222459 single edges and 1186 components with more than one edge, total nodes: 945674), took: 0.32394314s
+2026-12-09 08:14:14.191 [ForkJoinPool-1-worker-1] INFO  c.g.r.s.PrepareRoutingSubnetworks - car - Marked 223644 subnetworks (biggest: 154 edges) -> 1 components(s) remain (smallest: 717857, biggest: 717857 edges), total marked edges: 3742, took: 0.09746773s
+2026-12-09 08:14:14.220 [main] INFO  c.g.r.s.PrepareRoutingSubnetworks - Finished finding and marking subnetworks for 1 jobs, took: 0.46710902s, totalMB:1024, usedMB:440
+2026-12-09 08:14:14.221 [main] INFO  com.graphhopper.GraphHopper - nodes: 385,477, edges: 472,837
+2026-12-09 08:14:14.525 [main] INFO  c.g.storage.index.LocationIndexTree - location index created in 0.20444837s, size:553,631, leafs:10,717, precision:300, depth:4, checksum:186048, entries:[16, 16, 16, 4], entriesPerLeaf:51.65914
+2026-12-09 08:14:14.532 [main] INFO  c.g.routing.ch.CHPreparationHandler - Creating CH preparations, totalMB:1024, usedMB:588
+2026-12-09 08:14:14.534 [main] INFO  c.g.routing.ch.CHPreparationHandler - 1/1 Setting up CH preparation for profile 'car' NODE_BASED ... (totalMB:1024, usedMB:588)
+2026-12-09 08:14:14.550 [car] INFO  c.g.r.c.PrepareContractionHierarchies - Creating CH prepare graph, totalMB:1024, usedMB:601
+2026-12-09 08:14:14.564 [car] INFO  c.g.r.c.PrepareContractionHierarchies - Building CH prepare graph, totalMB:1024, usedMB:613
+2026-12-09 08:14:14.637 [car] INFO  c.g.r.c.PrepareContractionHierarchies - Finished building CH prepare graph, took: 0.07254303s, totalMB:1024, usedMB:630
+2026-12-09 08:14:14.648 [car] INFO  c.g.r.c.PrepareContractionHierarchies - Building initial queue of nodes to be contracted: 385477 nodes, totalMB:1024, usedMB:634
+2026-12-09 08:14:15.100 [car] INFO  c.g.r.c.PrepareContractionHierarchies - Finished building queue, took: 0.45169196s, totalMB:1024, usedMB:651
+2026-12-09 08:14:15.101 [car] INFO  c.g.r.c.PrepareContractionHierarchies - node, nodes:    385,477, shortcuts:          0, updates:  0, checked-nodes:          0, t(total):   0.55,  t(period):   0.45, t(lazy):   0.00, t(neighbor):   0.00, t(contr):   0.00, t(other) :   0.10, dijkstra-ratio:  58.23%, meanDegree: 1.23, dijkstras:  1,311,412, mem:        2MB, totalMB:1024, usedMB:651
+2026-12-09 08:14:15.370 [car] INFO  c.g.r.c.PrepareContractionHierarchies - node, nodes:    308,597, shortcuts:      1,187, updates:  0, checked-nodes:     77,095, t(total):   0.82,  t(period):   0.45, t(lazy):   0.04, t(neighbor):   0.13, t(contr):   0.06, t(other) :   0.15, dijkstra-ratio:  53.09%, meanDegree: 1.00, dijkstras:  1,609,895, mem:        2MB, totalMB:1024, usedMB:669
+2026-12-09 08:14:15.679 [car] INFO  c.g.r.c.PrepareContractionHierarchies - node, nodes:    231,604, shortcuts:      6,056, updates:  0, checked-nodes:    154,190, t(total):   1.13,  t(period):   0.45, t(lazy):   0.09, t(neighbor):   0.30, t(contr):   0.12, t(other) :   0.17, dijkstra-ratio:  54.69%, meanDegree: 2.04, dijkstras:  2,138,123, mem:        2MB, totalMB:1024, usedMB:691
+2026-12-09 08:14:16.430 [car] INFO  c.g.r.c.PrepareContractionHierarchies - node, nodes:    156,451, shortcuts:     66,208, updates:  0, checked-nodes:    231,285, t(total):   1.88,  t(period):   0.45, t(lazy):   0.26, t(neighbor):   0.69, t(contr):   0.28, t(other) :   0.20, dijkstra-ratio:  60.30%, meanDegree: 2.17, dijkstras:  3,382,292, mem:        2MB, totalMB:1024, usedMB:732
+2026-12-09 08:14:16.837 [car] INFO  c.g.r.c.PrepareContractionHierarchies - node, nodes:     83,232, shortcuts:    114,089, updates:  0, checked-nodes:    308,380, t(total):   2.29,  t(period):   0.45, t(lazy):   0.35, t(neighbor):   0.88, t(contr):   0.38, t(other) :   0.22, dijkstra-ratio:  61.65%, meanDegree: 0.00, dijkstras:  4,032,257, mem:        2MB, totalMB:1024, usedMB:754
+2026-12-09 08:14:17.764 [car] INFO  c.g.r.c.PrepareContractionHierarchies - node, nodes:     12,385, shortcuts:    205,235, updates:  0, checked-nodes:    385,475, t(total):   3.21,  t(period):   0.45, t(lazy):   0.60, t(neighbor):   1.35, t(contr):   0.58, t(other) :   0.24, dijkstra-ratio:  66.35%, meanDegree: 3.99, dijkstras:  5,499,223, mem:        2MB, totalMB:1024, usedMB:790
+2026-12-09 08:14:18.767 [car] INFO  c.g.r.c.PrepareContractionHierarchies - node, nodes:          0, shortcuts:    290,518, updates:  0, checked-nodes:    402,495, t(total):   4.22,  t(period):   0.45, t(lazy):   0.87, t(neighbor):   1.86, t(contr):   0.77, t(other) :   0.26, dijkstra-ratio:  70.81%, meanDegree: 1.85, dijkstras:  7,269,214, mem:        2MB, totalMB:1024, usedMB:142
+2026-12-09 08:14:18.771 [car] INFO  c.g.r.c.PrepareContractionHierarchies - new shortcuts: 290,518, initSize:385,477, com.graphhopper.routing.weighting.custom.CustomWeighting@3b5056c6, periodic:0, lazy:100, neighbor:100, t(total):   4.22,  t(period):   0.45, t(lazy):   0.87, t(neighbor):   1.86, t(contr):   0.77, t(other) :   0.26, dijkstra-ratio:  70.81%, lazy-overhead: 4%, totalMB:1024, usedMB:143
+2026-12-09 08:14:18.771 [car] INFO  c.g.r.c.PrepareContractionHierarchies - shortcuts that exceed maximum weight: 0
+2026-12-09 08:14:18.771 [car] INFO  c.g.r.c.PrepareContractionHierarchies - took: 4s, graph now - num edges: 472,837, num nodes: 385,477, num shortcuts: 290,518
+2026-12-09 08:14:18.854 [main] INFO  c.g.routing.ch.CHPreparationHandler - Finished CH preparation, totalMB:1024, usedMB:162
+2026-12-09 08:14:18.862 [main] INFO  com.graphhopper.GraphHopper - flushing graph car|RAM_STORE|2D|no_turn_cost|nodes:9,edges:23,geometry:7,location_index:5,string_index:2,nodesCH:0,shortcuts:9, details:edges: 472,837(17MB), nodes: 385,477(5MB), bounds: 77.3696275,77.9122884,12.75578,13.2187142, name:(1MB), geo:2,631,044/-1(3MB), totalMB:1024, usedMB:162)
+2026-12-09 08:14:19.066 [main] INFO  com.graphhopper.GraphHopper - flushed graph totalMB:1024, usedMB:172)
+2026-12-09 08:14:19.071 [main] INFO  c.g.http.GraphHopperManaged - loaded graph at:graph-cache, data_reader_file:/data/bangalore.osm.pbf, encoded values:["{\"className\":\"com.graphhopper.routing.ev.SimpleBooleanEncodedValue\",\"name\":\"car_access\",\"bits\":1,\"min_storable_value\":0,\"max_storable_value\":1,\"max_value\":1,\"negate_reverse_direction\":false,\"store_two_directions\":true,\"fwd_data_index\":0,\"bwd_data_index\":0,\"fwd_shift\":0,\"bwd_shift\":1,\"fwd_mask\":1,\"bwd_mask\":2}","{\"className\":\"com.graphhopper.routing.ev.DecimalEncodedValueImpl\",\"name\":\"car_average_speed\",\"bits\":7,\"min_storable_value\":0,\"max_storable_value\":127,\"max_value\":54,\"negate_reverse_direction\":false,\"store_two_directions\":true,\"fwd_data_index\":0,\"bwd_data_index\":0,\"fwd_shift\":2,\"bwd_shift\":9,\"fwd_mask\":508,\"bwd_mask\":65024,\"factor\":2.0,\"use_maximum_as_infinity\":false}","{\"className\":\"com.graphhopper.routing.ev.EnumEncodedValue\",\"name\":\"road_class\",\"bits\":5,\"min_storable_value\":0,\"max_storable_value\":31,\"max_value\":20,\"negate_reverse_direction\":false,\"store_two_directions\":false,\"fwd_data_index\":0,\"bwd_data_index\":0,\"fwd_shift\":16,\"bwd_shift\":-1,\"fwd_mask\":2031616,\"bwd_mask\":0,\"enum_type\":\"com.graphhopper.routing.ev.RoadClass\"}","{\"className\":\"com.graphhopper.routing.ev.EnumEncodedValue\",\"name\":\"road_environment\",\"bits\":3,\"min_storable_value\":0,\"max_storable_value\":7,\"max_value\":5,\"negate_reverse_direction\":false,\"store_two_directions\":false,\"fwd_data_index\":0,\"bwd_data_index\":0,\"fwd_shift\":21,\"bwd_shift\":-1,\"fwd_mask\":14680064,\"bwd_mask\":0,\"enum_type\":\"com.graphhopper.routing.ev.RoadEnvironment\"}","{\"className\":\"com.graphhopper.routing.ev.SimpleBooleanEncodedValue\",\"name\":\"roundabout\",\"bits\":1,\"min_storable_value\":0,\"max_storable_value\":1,\"max_value\":1,\"negate_reverse_direction\":false,\"store_two_directions\":false,\"fwd_data_index\":0,\"bwd_data_index\":0,\"fwd_shift\":24,\"bwd_shift\":-1,\"fwd_mask\":16777216,\"bwd_mask\":0}","{\"className\":\"com.graphhopper.routing.ev.SimpleBooleanEncodedValue\",\"name\":\"road_class_link\",\"bits\":1,\"min_storable_value\":0,\"max_storable_value\":1,\"max_value\":1,\"negate_reverse_direction\":false,\"store_two_directions\":false,\"fwd_data_index\":0,\"bwd_data_index\":0,\"fwd_shift\":25,\"bwd_shift\":-1,\"fwd_mask\":33554432,\"bwd_mask\":0}","{\"className\":\"com.graphhopper.routing.ev.DecimalEncodedValueImpl\",\"name\":\"max_speed\",\"bits\":7,\"min_storable_value\":0,\"max_storable_value\":127,\"max_value\":127,\"negate_reverse_direction\":false,\"store_two_directions\":true,\"fwd_data_index\":1,\"bwd_data_index\":1,\"fwd_shift\":0,\"bwd_shift\":7,\"fwd_mask\":127,\"bwd_mask\":16256,\"factor\":2.0,\"use_maximum_as_infinity\":true}","{\"className\":\"com.graphhopper.routing.ev.DecimalEncodedValueImpl\",\"name\":\"ferry_speed\",\"bits\":5,\"min_storable_value\":0,\"max_storable_value\":31,\"max_value\":-2147483648,\"negate_reverse_direction\":false,\"store_two_directions\":false,\"fwd_data_index\":1,\"bwd_data_index\":0,\"fwd_shift\":14,\"bwd_shift\":-1,\"fwd_mask\":507904,\"bwd_mask\":0,\"factor\":2.0,\"use_maximum_as_infinity\":false}","{\"className\":\"com.graphhopper.routing.ev.SimpleBooleanEncodedValue\",\"name\":\"car_subnetwork\",\"bits\":1,\"min_storable_value\":0,\"max_storable_value\":1,\"max_value\":1,\"negate_reverse_direction\":false,\"store_two_directions\":false,\"fwd_data_index\":1,\"bwd_data_index\":0,\"fwd_shift\":19,\"bwd_shift\":-1,\"fwd_mask\":524288,\"bwd_mask\":0}"], 7 bytes for edge flags, edges: 472,837(17MB), nodes: 385,477(5MB), bounds: 77.3696275,77.9122884,12.75578,13.2187142, name:(1MB), geo:2,631,044/-1(3MB)
+2026-12-09 08:14:19.807 [main] WARN  o.g.jersey.internal.inject.Providers - A provider com.codahale.metrics.health.HealthCheckRegistry registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider com.codahale.metrics.health.HealthCheckRegistry will be ignored. 
+2026-12-09 08:14:20.122 [main] INFO  i.d.jersey.DropwizardResourceConfig - The following paths were found for the configured resources:
+
+    GET     / (com.graphhopper.application.resources.RootResource)
+    GET     /health (com.graphhopper.resources.HealthCheckResource)
+    GET     /i18n (com.graphhopper.resources.I18NResource)
+    GET     /i18n/{locale} (com.graphhopper.resources.I18NResource)
+    GET     /info (com.graphhopper.resources.InfoResource)
+    GET     /isochrone (com.graphhopper.resources.IsochroneResource)
+    POST    /match (com.graphhopper.resources.MapMatchingResource)
+    GET     /mvt/{z}/{x}/{y}.mvt (com.graphhopper.resources.MVTResource)
+    GET     /navigate/directions/v5/gh/{profile}/{coordinatesArray : .+} (com.graphhopper.navigation.NavigateResource)
+    GET     /nearest (com.graphhopper.resources.NearestResource)
+    GET     /route (com.graphhopper.resources.RouteResource)
+    POST    /route (com.graphhopper.resources.RouteResource)
+    GET     /spt (com.graphhopper.resources.SPTResource)
+
+2026-12-09 08:14:20.177 [main] INFO  o.e.j.server.handler.ContextHandler - Started i.d.j.MutableServletContextHandler@5b48f0f4{/,null,AVAILABLE}
+2026-12-09 08:14:20.252 [main] INFO  i.d.core.setup.AdminEnvironment - tasks = 
+
+    POST    /tasks/log-level (io.dropwizard.servlets.tasks.LogConfigurationTask)
+    POST    /tasks/gc (io.dropwizard.servlets.tasks.GarbageCollectionTask)
+
+2026-12-09 08:14:20.253 [main] INFO  o.e.j.server.handler.ContextHandler - Started i.d.j.MutableServletContextHandler@5f8f1712{/,null,AVAILABLE}
+2026-12-09 08:14:20.270 [main] INFO  o.e.jetty.server.AbstractConnector - Started application@2acbc859{HTTP/1.1, (http/1.1)}{localhost:8989}
+2026-12-09 08:14:20.273 [main] INFO  o.e.jetty.server.AbstractConnector - Started admin@6ab7ce48{HTTP/1.1, (http/1.1)}{0.0.0.0:8990}
+2026-12-09 08:14:20.277 [main] INFO  org.eclipse.jetty.server.Server - Started Server@5bb51241{STARTING}[10.0.23,sto=30000] @15855ms
+2026-12-09 08:48:06.675 [JettyShutdownThread] INFO  org.eclipse.jetty.server.Server - Stopped Server@5bb51241{STOPPING}[10.0.23,sto=30000]
+2026-12-09 08:48:06.684 [JettyShutdownThread] INFO  org.eclipse.jetty.server.Server - Shutdown Server@5bb51241{STOPPING}[10.0.23,sto=30000]
+2026-12-09 08:48:06.827 [JettyShutdownThread] INFO  o.e.jetty.server.AbstractConnector - Stopped application@2acbc859{HTTP/1.1, (http/1.1)}{localhost:8989}
+2026-12-09 08:48:06.831 [JettyShutdownThread] INFO  o.e.jetty.server.AbstractConnector - Stopped admin@6ab7ce48{HTTP/1.1, (http/1.1)}{0.0.0.0:8990}
+2026-12-09 08:48:06.844 [JettyShutdownThread] INFO  o.e.j.server.handler.ContextHandler - Stopped i.d.j.MutableServletContextHandler@5f8f1712{/,null,STOPPED}
+2026-12-09 08:48:06.892 [JettyShutdownThread] INFO  o.e.j.server.handler.ContextHandler - Stopped i.d.j.MutableServletContextHandler@5b48f0f4{/,null,STOPPED}
+2026-12-09 08:48:12.149 [main] INFO  i.d.core.server.DefaultServerFactory - Registering jersey handler with root path prefix: /
+2026-12-09 08:48:12.157 [main] INFO  i.d.core.server.DefaultServerFactory - Registering admin handler with root path prefix: /
+2026-12-09 08:48:12.552 [main] INFO  io.dropwizard.assets.AssetsBundle - Registering AssetBundle with name: assets for path /maps/*
+2026-12-09 08:48:12.556 [main] INFO  io.dropwizard.assets.AssetsBundle - Registering AssetBundle with name: webjars for path /webjars/*
+2026-12-09 08:48:12.566 [main] INFO  i.d.core.server.ServerFactory - Starting GraphHopperApplication
+                        _     _
+   __ _ _ __ __ _ _ __ | |__ | |__   ___  _ __  _ __   ___ _ __
+  / _` | '__/ _` | '_ \| '_ \| '_ \ / _ \| '_ \| '_ \ / _ \ '__|
+ | (_| | | | (_| | |_) | | | | | | | (_) | |_) | |_) |  __/ |
+  \__, |_|  \__,_| .__/|_| |_|_| |_|\___/| .__/| .__/ \___|_|
+  |___/          |_|                     |_|   |_|
+2026-12-09 08:48:13.023 [main] INFO  o.e.jetty.setuid.SetUIDListener - Opened application@459cfcca{HTTP/1.1, (http/1.1)}{0.0.0.0:8989}
+2026-12-09 08:48:13.024 [main] INFO  o.e.jetty.setuid.SetUIDListener - Opened admin@2acbc859{HTTP/1.1, (http/1.1)}{0.0.0.0:8990}
+2026-12-09 08:48:13.029 [main] INFO  org.eclipse.jetty.server.Server - jetty-10.0.23; built: 2024-08-14T01:14:42.815Z; git: 570aa4a1395ca8f9f800045f3a1fe5fe3af9a598; jvm 21.0.13.1+2-LTS
+2026-12-09 08:48:13.709 [main] INFO  c.g.routing.ch.CHPreparationHandler - There are no CHs to prepare
+2026-12-09 08:48:13.715 [main] INFO  com.graphhopper.GraphHopper - version 10.2|2025-01-20T08:40:08Z (9,23,7,5,2,9)
+2026-12-09 08:48:13.727 [main] INFO  com.graphhopper.GraphHopper - graph car|RAM_STORE|2D|no_turn_cost|nodes:9,edges:23,geometry:7,location_index:5,string_index:2,nodesCH:0,shortcuts:9, details:edges: 472,837(17MB), nodes: 385,477(5MB), bounds: 77.3696275,77.9122884,12.75578,13.2187142, name:(1MB), geo:2,631,044/-1(3MB)
+2026-12-09 08:48:13.749 [main] INFO  c.g.http.GraphHopperManaged - loaded graph at:graph-cache, data_reader_file:/data/bangalore.osm.pbf, encoded values:["{\"className\":\"com.graphhopper.routing.ev.SimpleBooleanEncodedValue\",\"name\":\"car_access\",\"bits\":1,\"min_storable_value\":0,\"max_storable_value\":1,\"max_value\":1,\"negate_reverse_direction\":false,\"store_two_directions\":true,\"fwd_data_index\":0,\"bwd_data_index\":0,\"fwd_shift\":0,\"bwd_shift\":1,\"fwd_mask\":1,\"bwd_mask\":2}","{\"className\":\"com.graphhopper.routing.ev.DecimalEncodedValueImpl\",\"name\":\"car_average_speed\",\"bits\":7,\"min_storable_value\":0,\"max_storable_value\":127,\"max_value\":54,\"negate_reverse_direction\":false,\"store_two_directions\":true,\"fwd_data_index\":0,\"bwd_data_index\":0,\"fwd_shift\":2,\"bwd_shift\":9,\"fwd_mask\":508,\"bwd_mask\":65024,\"factor\":2.0,\"use_maximum_as_infinity\":false}","{\"className\":\"com.graphhopper.routing.ev.EnumEncodedValue\",\"name\":\"road_class\",\"bits\":5,\"min_storable_value\":0,\"max_storable_value\":31,\"max_value\":20,\"negate_reverse_direction\":false,\"store_two_directions\":false,\"fwd_data_index\":0,\"bwd_data_index\":0,\"fwd_shift\":16,\"bwd_shift\":-1,\"fwd_mask\":2031616,\"bwd_mask\":0,\"enum_type\":\"com.graphhopper.routing.ev.RoadClass\"}","{\"className\":\"com.graphhopper.routing.ev.EnumEncodedValue\",\"name\":\"road_environment\",\"bits\":3,\"min_storable_value\":0,\"max_storable_value\":7,\"max_value\":5,\"negate_reverse_direction\":false,\"store_two_directions\":false,\"fwd_data_index\":0,\"bwd_data_index\":0,\"fwd_shift\":21,\"bwd_shift\":-1,\"fwd_mask\":14680064,\"bwd_mask\":0,\"enum_type\":\"com.graphhopper.routing.ev.RoadEnvironment\"}","{\"className\":\"com.graphhopper.routing.ev.SimpleBooleanEncodedValue\",\"name\":\"roundabout\",\"bits\":1,\"min_storable_value\":0,\"max_storable_value\":1,\"max_value\":1,\"negate_reverse_direction\":false,\"store_two_directions\":false,\"fwd_data_index\":0,\"bwd_data_index\":0,\"fwd_shift\":24,\"bwd_shift\":-1,\"fwd_mask\":16777216,\"bwd_mask\":0}","{\"className\":\"com.graphhopper.routing.ev.SimpleBooleanEncodedValue\",\"name\":\"road_class_link\",\"bits\":1,\"min_storable_value\":0,\"max_storable_value\":1,\"max_value\":1,\"negate_reverse_direction\":false,\"store_two_directions\":false,\"fwd_data_index\":0,\"bwd_data_index\":0,\"fwd_shift\":25,\"bwd_shift\":-1,\"fwd_mask\":33554432,\"bwd_mask\":0}","{\"className\":\"com.graphhopper.routing.ev.DecimalEncodedValueImpl\",\"name\":\"max_speed\",\"bits\":7,\"min_storable_value\":0,\"max_storable_value\":127,\"max_value\":127,\"negate_reverse_direction\":false,\"store_two_directions\":true,\"fwd_data_index\":1,\"bwd_data_index\":1,\"fwd_shift\":0,\"bwd_shift\":7,\"fwd_mask\":127,\"bwd_mask\":16256,\"factor\":2.0,\"use_maximum_as_infinity\":true}","{\"className\":\"com.graphhopper.routing.ev.DecimalEncodedValueImpl\",\"name\":\"ferry_speed\",\"bits\":5,\"min_storable_value\":0,\"max_storable_value\":31,\"max_value\":-2147483648,\"negate_reverse_direction\":false,\"store_two_directions\":false,\"fwd_data_index\":1,\"bwd_data_index\":0,\"fwd_shift\":14,\"bwd_shift\":-1,\"fwd_mask\":507904,\"bwd_mask\":0,\"factor\":2.0,\"use_maximum_as_infinity\":false}","{\"className\":\"com.graphhopper.routing.ev.SimpleBooleanEncodedValue\",\"name\":\"car_subnetwork\",\"bits\":1,\"min_storable_value\":0,\"max_storable_value\":1,\"max_value\":1,\"negate_reverse_direction\":false,\"store_two_directions\":false,\"fwd_data_index\":1,\"bwd_data_index\":0,\"fwd_shift\":19,\"bwd_shift\":-1,\"fwd_mask\":524288,\"bwd_mask\":0}"], 7 bytes for edge flags, edges: 472,837(17MB), nodes: 385,477(5MB), bounds: 77.3696275,77.9122884,12.75578,13.2187142, name:(1MB), geo:2,631,044/-1(3MB)
+2026-12-09 08:48:14.467 [main] WARN  o.g.jersey.internal.inject.Providers - A provider com.codahale.metrics.health.HealthCheckRegistry registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider com.codahale.metrics.health.HealthCheckRegistry will be ignored. 
+2026-12-09 08:48:15.057 [main] INFO  i.d.jersey.DropwizardResourceConfig - The following paths were found for the configured resources:
+
+    GET     / (com.graphhopper.application.resources.RootResource)
+    GET     /health (com.graphhopper.resources.HealthCheckResource)
+    GET     /i18n (com.graphhopper.resources.I18NResource)
+    GET     /i18n/{locale} (com.graphhopper.resources.I18NResource)
+    GET     /info (com.graphhopper.resources.InfoResource)
+    GET     /isochrone (com.graphhopper.resources.IsochroneResource)
+    POST    /match (com.graphhopper.resources.MapMatchingResource)
+    GET     /mvt/{z}/{x}/{y}.mvt (com.graphhopper.resources.MVTResource)
+    GET     /navigate/directions/v5/gh/{profile}/{coordinatesArray : .+} (com.graphhopper.navigation.NavigateResource)
+    GET     /nearest (com.graphhopper.resources.NearestResource)
+    GET     /route (com.graphhopper.resources.RouteResource)
+    POST    /route (com.graphhopper.resources.RouteResource)
+    GET     /spt (com.graphhopper.resources.SPTResource)
+
+2026-12-09 08:48:15.060 [main] INFO  o.e.j.server.handler.ContextHandler - Started i.d.j.MutableServletContextHandler@50211483{/,null,AVAILABLE}
+2026-12-09 08:48:15.067 [main] INFO  i.d.core.setup.AdminEnvironment - tasks = 
+
+    POST    /tasks/log-level (io.dropwizard.servlets.tasks.LogConfigurationTask)
+    POST    /tasks/gc (io.dropwizard.servlets.tasks.GarbageCollectionTask)
+
+2026-12-09 08:48:15.068 [main] INFO  o.e.j.server.handler.ContextHandler - Started i.d.j.MutableServletContextHandler@696b52bc{/,null,AVAILABLE}
+2026-12-09 08:48:15.082 [main] INFO  o.e.jetty.server.AbstractConnector - Started application@459cfcca{HTTP/1.1, (http/1.1)}{0.0.0.0:8989}
+2026-12-09 08:48:15.086 [main] INFO  o.e.jetty.server.AbstractConnector - Started admin@2acbc859{HTTP/1.1, (http/1.1)}{0.0.0.0:8990}
+2026-12-09 08:48:15.089 [main] INFO  org.eclipse.jetty.server.Server - Started Server@ad3324b{STARTING}[10.0.23,sto=30000] @7553ms
+2026-12-09 08:48:37.494 [pool-2-thread-3 - POST /route] INFO  c.g.resources.RouteResource - 172.18.0.1 en_US python-httpx/0.29.0 2, took: 734.5 ms, algo: alternative_route, profile: car, custom_model: null, alternatives: 3, distance0: 15992.225804797854, weight0: 2522.9634774502147, time0: 18min, points0: 253, debugInfo: idLookup:0.20757177s; ; ; 
+2026-12-09 08:48:47.814 [pool-2-thread-6 - POST /route] INFO  c.g.resources.RouteResource - 172.18.0.1 en_US Mozilla/5.0 (Windows NT; Windows NT 10.0; en-IN) WindowsPowerShell/5.1.26100.10068 2, took: 3.5 ms, algo: alternative_route, profile: car, custom_model: null, alternatives: 1, distance0: 6017.155044063719, weight0: 921.2112600055742, time0: 6min, points0: 77, debugInfo: idLookup:7.41871E-4s; 
+2026-12-09 08:50:41.160 [pool-2-thread-3 - POST /route] INFO  c.g.resources.RouteResource - 172.18.0.1 en_US python-httpx/0.29.0 2, took: 3.5 ms, algo: alternative_route, profile: car, custom_model: null, alternatives: 1, distance0: 6017.155044063719, weight0: 921.2112600055742, time0: 6min, points0: 77, debugInfo: idLookup:4.25509E-4s; 
+2026-12-09 08:50:41.192 [pool-2-thread-5 - POST /route] INFO  c.g.resources.RouteResource - 172.18.0.1 en_US python-httpx/0.29.0 2, took: 14.3 ms, algo: alternative_route, profile: car, custom_model: null, alternatives: 3, distance0: 19105.990789020187, weight0: 2931.180692603419, time0: 20min, points0: 204, debugInfo: idLookup:4.86875E-4s; ; ; 
+2026-12-09 08:50:41.255 [pool-2-thread-7 - POST /route] INFO  c.g.resources.RouteResource - 172.18.0.1 en_US python-httpx/0.29.0 2, took: 15.9 ms, algo: alternative_route, profile: car, custom_model: null, alternatives: 3, distance0: 15992.225804797854, weight0: 2522.9634774502147, time0: 18min, points0: 253, debugInfo: idLookup:4.07496E-4s; ; ; 
+2026-12-09 08:51:42.993 [JettyShutdownThread] INFO  org.eclipse.jetty.server.Server - Stopped Server@ad3324b{STOPPING}[10.0.23,sto=30000]
+2026-12-09 08:51:42.993 [JettyShutdownThread] INFO  org.eclipse.jetty.server.Server - Shutdown Server@ad3324b{STOPPING}[10.0.23,sto=30000]
+2026-12-09 08:51:42.999 [JettyShutdownThread] INFO  o.e.jetty.server.AbstractConnector - Stopped application@459cfcca{HTTP/1.1, (http/1.1)}{0.0.0.0:8989}
+2026-12-09 08:51:43.000 [JettyShutdownThread] INFO  o.e.jetty.server.AbstractConnector - Stopped admin@2acbc859{HTTP/1.1, (http/1.1)}{0.0.0.0:8990}
+2026-12-09 08:51:43.003 [JettyShutdownThread] INFO  o.e.j.server.handler.ContextHandler - Stopped i.d.j.MutableServletContextHandler@696b52bc{/,null,STOPPED}
+2026-12-09 08:51:43.011 [JettyShutdownThread] INFO  o.e.j.server.handler.ContextHandler - Stopped i.d.j.MutableServletContextHandler@50211483{/,null,STOPPED}
+2026-12-09 08:51:47.012 [main] INFO  i.d.core.server.DefaultServerFactory - Registering jersey handler with root path prefix: /
+2026-12-09 08:51:47.016 [main] INFO  i.d.core.server.DefaultServerFactory - Registering admin handler with root path prefix: /
+2026-12-09 08:51:47.723 [main] INFO  io.dropwizard.assets.AssetsBundle - Registering AssetBundle with name: assets for path /maps/*
+2026-12-09 08:51:47.729 [main] INFO  io.dropwizard.assets.AssetsBundle - Registering AssetBundle with name: webjars for path /webjars/*
+2026-12-09 08:51:47.739 [main] INFO  i.d.core.server.ServerFactory - Starting GraphHopperApplication
+                        _     _
+   __ _ _ __ __ _ _ __ | |__ | |__   ___  _ __  _ __   ___ _ __
+  / _` | '__/ _` | '_ \| '_ \| '_ \ / _ \| '_ \| '_ \ / _ \ '__|
+ | (_| | | | (_| | |_) | | | | | | | (_) | |_) | |_) |  __/ |
+  \__, |_|  \__,_| .__/|_| |_|_| |_|\___/| .__/| .__/ \___|_|
+  |___/          |_|                     |_|   |_|
+2026-12-09 08:51:47.887 [main] INFO  o.e.jetty.setuid.SetUIDListener - Opened application@2acbc859{HTTP/1.1, (http/1.1)}{0.0.0.0:8989}
+2026-12-09 08:51:47.888 [main] INFO  o.e.jetty.setuid.SetUIDListener - Opened admin@6ab7ce48{HTTP/1.1, (http/1.1)}{0.0.0.0:8990}
+2026-12-09 08:51:47.895 [main] INFO  org.eclipse.jetty.server.Server - jetty-10.0.23; built: 2024-08-14T01:14:42.815Z; git: 570aa4a1395ca8f9f800045f3a1fe5fe3af9a598; jvm 21.0.13.1+2-LTS
+2026-12-09 08:51:48.556 [main] INFO  c.g.routing.ch.CHPreparationHandler - There are no CHs to prepare
+2026-12-09 08:51:48.565 [main] INFO  com.graphhopper.GraphHopper - version 10.2|2025-01-20T08:40:08Z (9,23,7,5,2,9)
+2026-12-09 08:51:48.574 [main] INFO  com.graphhopper.GraphHopper - graph car|RAM_STORE|2D|no_turn_cost|nodes:9,edges:23,geometry:7,location_index:5,string_index:2,nodesCH:0,shortcuts:9, details:edges: 472,837(17MB), nodes: 385,477(5MB), bounds: 77.3696275,77.9122884,12.75578,13.2187142, name:(1MB), geo:2,631,044/-1(3MB)
+2026-12-09 08:51:48.609 [main] INFO  c.g.http.GraphHopperManaged - loaded graph at:graph-cache, data_reader_file:/data/bangalore.osm.pbf, encoded values:["{\"className\":\"com.graphhopper.routing.ev.SimpleBooleanEncodedValue\",\"name\":\"car_access\",\"bits\":1,\"min_storable_value\":0,\"max_storable_value\":1,\"max_value\":1,\"negate_reverse_direction\":false,\"store_two_directions\":true,\"fwd_data_index\":0,\"bwd_data_index\":0,\"fwd_shift\":0,\"bwd_shift\":1,\"fwd_mask\":1,\"bwd_mask\":2}","{\"className\":\"com.graphhopper.routing.ev.DecimalEncodedValueImpl\",\"name\":\"car_average_speed\",\"bits\":7,\"min_storable_value\":0,\"max_storable_value\":127,\"max_value\":54,\"negate_reverse_direction\":false,\"store_two_directions\":true,\"fwd_data_index\":0,\"bwd_data_index\":0,\"fwd_shift\":2,\"bwd_shift\":9,\"fwd_mask\":508,\"bwd_mask\":65024,\"factor\":2.0,\"use_maximum_as_infinity\":false}","{\"className\":\"com.graphhopper.routing.ev.EnumEncodedValue\",\"name\":\"road_class\",\"bits\":5,\"min_storable_value\":0,\"max_storable_value\":31,\"max_value\":20,\"negate_reverse_direction\":false,\"store_two_directions\":false,\"fwd_data_index\":0,\"bwd_data_index\":0,\"fwd_shift\":16,\"bwd_shift\":-1,\"fwd_mask\":2031616,\"bwd_mask\":0,\"enum_type\":\"com.graphhopper.routing.ev.RoadClass\"}","{\"className\":\"com.graphhopper.routing.ev.EnumEncodedValue\",\"name\":\"road_environment\",\"bits\":3,\"min_storable_value\":0,\"max_storable_value\":7,\"max_value\":5,\"negate_reverse_direction\":false,\"store_two_directions\":false,\"fwd_data_index\":0,\"bwd_data_index\":0,\"fwd_shift\":21,\"bwd_shift\":-1,\"fwd_mask\":14680064,\"bwd_mask\":0,\"enum_type\":\"com.graphhopper.routing.ev.RoadEnvironment\"}","{\"className\":\"com.graphhopper.routing.ev.SimpleBooleanEncodedValue\",\"name\":\"roundabout\",\"bits\":1,\"min_storable_value\":0,\"max_storable_value\":1,\"max_value\":1,\"negate_reverse_direction\":false,\"store_two_directions\":false,\"fwd_data_index\":0,\"bwd_data_index\":0,\"fwd_shift\":24,\"bwd_shift\":-1,\"fwd_mask\":16777216,\"bwd_mask\":0}","{\"className\":\"com.graphhopper.routing.ev.SimpleBooleanEncodedValue\",\"name\":\"road_class_link\",\"bits\":1,\"min_storable_value\":0,\"max_storable_value\":1,\"max_value\":1,\"negate_reverse_direction\":false,\"store_two_directions\":false,\"fwd_data_index\":0,\"bwd_data_index\":0,\"fwd_shift\":25,\"bwd_shift\":-1,\"fwd_mask\":33554432,\"bwd_mask\":0}","{\"className\":\"com.graphhopper.routing.ev.DecimalEncodedValueImpl\",\"name\":\"max_speed\",\"bits\":7,\"min_storable_value\":0,\"max_storable_value\":127,\"max_value\":127,\"negate_reverse_direction\":false,\"store_two_directions\":true,\"fwd_data_index\":1,\"bwd_data_index\":1,\"fwd_shift\":0,\"bwd_shift\":7,\"fwd_mask\":127,\"bwd_mask\":16256,\"factor\":2.0,\"use_maximum_as_infinity\":true}","{\"className\":\"com.graphhopper.routing.ev.DecimalEncodedValueImpl\",\"name\":\"ferry_speed\",\"bits\":5,\"min_storable_value\":0,\"max_storable_value\":31,\"max_value\":-2147483648,\"negate_reverse_direction\":false,\"store_two_directions\":false,\"fwd_data_index\":1,\"bwd_data_index\":0,\"fwd_shift\":14,\"bwd_shift\":-1,\"fwd_mask\":507904,\"bwd_mask\":0,\"factor\":2.0,\"use_maximum_as_infinity\":false}","{\"className\":\"com.graphhopper.routing.ev.SimpleBooleanEncodedValue\",\"name\":\"car_subnetwork\",\"bits\":1,\"min_storable_value\":0,\"max_storable_value\":1,\"max_value\":1,\"negate_reverse_direction\":false,\"store_two_directions\":false,\"fwd_data_index\":1,\"bwd_data_index\":0,\"fwd_shift\":19,\"bwd_shift\":-1,\"fwd_mask\":524288,\"bwd_mask\":0}"], 7 bytes for edge flags, edges: 472,837(17MB), nodes: 385,477(5MB), bounds: 77.3696275,77.9122884,12.75578,13.2187142, name:(1MB), geo:2,631,044/-1(3MB)
+2026-12-09 08:51:49.685 [main] WARN  o.g.jersey.internal.inject.Providers - A provider com.codahale.metrics.health.HealthCheckRegistry registered in SERVER runtime does not implement any provider interfaces applicable in the SERVER runtime. Due to constraint configuration problems the provider com.codahale.metrics.health.HealthCheckRegistry will be ignored. 
+2026-12-09 08:51:50.079 [main] INFO  i.d.jersey.DropwizardResourceConfig - The following paths were found for the configured resources:
+
+    GET     / (com.graphhopper.application.resources.RootResource)
+    GET     /health (com.graphhopper.resources.HealthCheckResource)
+    GET     /i18n (com.graphhopper.resources.I18NResource)
+    GET     /i18n/{locale} (com.graphhopper.resources.I18NResource)
+    GET     /info (com.graphhopper.resources.InfoResource)
+    GET     /isochrone (com.graphhopper.resources.IsochroneResource)
+    POST    /match (com.graphhopper.resources.MapMatchingResource)
+    GET     /mvt/{z}/{x}/{y}.mvt (com.graphhopper.resources.MVTResource)
+    GET     /navigate/directions/v5/gh/{profile}/{coordinatesArray : .+} (com.graphhopper.navigation.NavigateResource)
+    GET     /nearest (com.graphhopper.resources.NearestResource)
+    GET     /route (com.graphhopper.resources.RouteResource)
+    POST    /route (com.graphhopper.resources.RouteResource)
+    GET     /spt (com.graphhopper.resources.SPTResource)
+
+2026-12-09 08:51:50.081 [main] INFO  o.e.j.server.handler.ContextHandler - Started i.d.j.MutableServletContextHandler@51ff3c4b{/,null,AVAILABLE}
+2026-12-09 08:51:50.087 [main] INFO  i.d.core.setup.AdminEnvironment - tasks = 
+
+    POST    /tasks/log-level (io.dropwizard.servlets.tasks.LogConfigurationTask)
+    POST    /tasks/gc (io.dropwizard.servlets.tasks.GarbageCollectionTask)
+
+2026-12-09 08:51:50.088 [main] INFO  o.e.j.server.handler.ContextHandler - Started i.d.j.MutableServletContextHandler@1f884bd6{/,null,AVAILABLE}
+2026-12-09 08:51:50.109 [main] INFO  o.e.jetty.server.AbstractConnector - Started application@2acbc859{HTTP/1.1, (http/1.1)}{0.0.0.0:8989}
+2026-12-09 08:51:50.111 [main] INFO  o.e.jetty.server.AbstractConnector - Started admin@6ab7ce48{HTTP/1.1, (http/1.1)}{0.0.0.0:8990}
+2026-12-09 08:51:50.113 [main] INFO  org.eclipse.jetty.server.Server - Started Server@3872bc37{STARTING}[10.0.23,sto=30000] @6493ms
+2026-12-09 08:52:45.954 [pool-2-thread-3 - POST /route] INFO  c.g.resources.RouteResource - 172.18.0.1 en_US python-httpx/0.29.0 2, took: 162.6 ms, algo: alternative_route, profile: car, custom_model: null, alternatives: 1, distance0: 6017.155044063719, weight0: 921.2112600055742, time0: 6min, points0: 77, debugInfo: idLookup:0.030813243s; 
+2026-12-09 08:52:46.045 [pool-2-thread-4 - POST /route] INFO  c.g.resources.RouteResource - 172.18.0.1 en_US python-httpx/0.29.0 2, took: 38.5 ms, algo: alternative_route, profile: car, custom_model: null, alternatives: 3, distance0: 19105.990789020187, weight0: 2931.180692603419, time0: 20min, points0: 204, debugInfo: idLookup:0.001363494s; ; ; 
+2026-12-09 08:52:46.111 [pool-2-thread-5 - POST /route] INFO  c.g.resources.RouteResource - 172.18.0.1 en_US python-httpx/0.29.0 2, took: 25.1 ms, algo: alternative_route, profile: car, custom_model: null, alternatives: 3, distance0: 15992.225804797854, weight0: 2522.9634774502147, time0: 18min, points0: 253, debugInfo: idLookup:7.77536E-4s; ; ; 
