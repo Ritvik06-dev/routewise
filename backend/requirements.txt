@@ -2,3 +2,5 @@ osmium>=4.0
 psycopg[binary]>=3.2
 python-dotenv>=1.0
 httpx>=0.27
+opening-hours-py>=1.2
+pytest>=8
