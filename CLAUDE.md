@@ -84,12 +84,15 @@ routewise/
 │   │   ├── routing.py          # GraphHopper client: get_routes(), Route.main_road_share
 │   │   ├── hours.py            # is_open(): OSM hours, else assumed category defaults
 │   │   ├── sampling.py         # sample_route(): point every 50 m with ETA + slowdown factor
-│   │   └── spatial.py          # find_pois_along(), roads_along(): batched PostGIS lookups
+│   │   ├── spatial.py          # find_pois_along(), roads_along(): batched PostGIS lookups
+│   │   ├── scoring.py          # score_route(); formula functions are TODO(Ritvik)
+│   │   └── engine.py           # evaluate_trip(): route -> sample -> lookup -> score
 │   ├── scripts/
 │   │   ├── load_osm.py         # pyosmium → PostGIS
 │   │   ├── audit_coverage.py
 │   │   ├── test_routing.py
-│   │   └── demo_spatial.py
+│   │   ├── demo_spatial.py
+│   │   └── demo_scoring.py
 │   ├── pytest.ini              # run tests from repo root: pytest backend -v
 │   └── tests/
 ├── graphhopper/                # config.yml (committed); jar, graph-cache/, logs/ ignored
