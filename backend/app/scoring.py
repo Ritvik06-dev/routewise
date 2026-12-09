@@ -7,6 +7,7 @@ Everything else here (gathering inputs, confidence, breakdown) is plumbing.
 import math
 from dataclasses import dataclass, field
 
+from app.lighting import VIIRS_CONFIDENCE, lighting_prior
 from app.routing import Route
 from app.sampling import SamplePoint
 from app.spatial import NearbyPOI, RoadInfo
@@ -23,13 +24,7 @@ GAP_CAP_M = 1000.0                 # 1 km with nothing open => dark_gap scores 0
 SURVEILLANCE_TARGET_PER_KM = 5.0   # 5 mapped cameras per km => full marks
 TRANSIT_TARGET_PER_KM = 3.0        # 3 stops in service per km => full marks
 
-# Lighting guess when OSM has no `lit` tag (Phase 4.4 replaces this with night-light data)
-LIGHTING_PRIOR_BY_HIGHWAY = {
-    "motorway": 0.6, "trunk": 0.8, "primary": 0.8, "secondary": 0.7,
-    "tertiary": 0.5, "residential": 0.35, "living_street": 0.35,
-    "service": 0.3, "unclassified": 0.3, "footway": 0.3, "path": 0.15, "track": 0.1,
-}
-DEFAULT_LIGHTING_PRIOR = 0.3
+# Lighting priors (road type + satellite night-lights) live in app/lighting.py
 
 # How much each kind of evidence is trusted (feeds the confidence score)
 HOURS_TRUST = {"osm": 1.0, "always": 1.0, "assumed": 0.5}
@@ -202,10 +197,12 @@ def score_route(route: Route, samples: list[SamplePoint], pois: list[NearbyPOI],
     open_categories = {p.category for p in pois if p.is_open}
 
     gap = longest_gap_m(positions, length_m)
-    lighting, lit_known = lighting_score([
-        (r.lit, LIGHTING_PRIOR_BY_HIGHWAY.get(r.highway, DEFAULT_LIGHTING_PRIOR))
-        for r in roads
-    ])
+    # one (prior, used_satellite) per sample point; roads[i] belongs to samples[i]
+    priors = [lighting_prior(s.lon, s.lat, r.highway) for s, r in zip(samples, roads)]
+    lighting, lit_known = lighting_score([(r.lit, p) for r, (p, _) in zip(roads, priors)])
+    viirs_share = sum(used for _, used in priors) / len(priors) if priors else 0.0
+    # real tags are fully trusted; satellite-filled points count partly
+    lighting_conf = lit_known + (1 - lit_known) * VIIRS_CONFIDENCE * viirs_share
     hours_conf = _hours_confidence(active)
 
     if profile.essentials:
@@ -225,8 +222,9 @@ def score_route(route: Route, samples: list[SamplePoint], pois: list[NearbyPOI],
                         f"{len(active)} places open when you pass them"),
         "dark_gap": (gap_score(gap), hours_conf,
                      f"longest stretch with nothing open: {gap:,.0f} m"),
-        "lighting": (lighting, lit_known,
-                     f"street-light tag known for {lit_known:.0%} of the route"),
+        "lighting": (lighting, lighting_conf,
+                     f"street-light tags for {lit_known:.0%} of the route, "
+                     f"satellite night-lights for {viirs_share:.0%}"),
         "surveillance": (density_score(len(cameras), length_m, SURVEILLANCE_TARGET_PER_KM,
                                        floor=0.5),
                          SURVEILLANCE_CONFIDENCE, f"{len(cameras)} mapped CCTV cameras"),
@@ -260,6 +258,7 @@ def score_route(route: Route, samples: list[SamplePoint], pois: list[NearbyPOI],
         "transit_stops": len(transit),
         "main_road_share": round(route.main_road_share, 3),
         "lit_known_share": round(lit_known, 3),
+        "viirs_share": round(viirs_share, 3),
     }
     return RouteScore(
         total=round(weighted_total(scores, weights), 1),

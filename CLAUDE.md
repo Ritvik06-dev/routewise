@@ -85,6 +85,7 @@ routewise/
 │   │   ├── hours.py            # is_open(): OSM hours, else assumed category defaults
 │   │   ├── sampling.py         # sample_route(): point every 50 m with ETA + slowdown factor
 │   │   ├── spatial.py          # find_pois_along(), roads_along(): batched PostGIS lookups
+│   │   ├── lighting.py         # VIIRS night-light grid + road-type prior (TODO(Ritvik) formulas)
 │   │   ├── scoring.py          # score_route(); formula functions are TODO(Ritvik)
 │   │   └── engine.py           # evaluate_trip(): route -> sample -> lookup -> score
 │   ├── scripts/
