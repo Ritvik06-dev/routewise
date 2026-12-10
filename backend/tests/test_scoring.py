@@ -1,5 +1,5 @@
-"""Phase 4.3: tests for the scoring formulas (TODO(Ritvik) functions in app/scoring.py).
-Pure maths - no database needed. Make them pass one function at a time."""
+"""Phase 4.3: tests for the scoring formulas (functions in app/scoring.py).
+Pure maths - no database needed."""
 from datetime import datetime
 
 import pytest

@@ -1,4 +1,4 @@
-"""Phase 4.4: tests for app/lighting.py (TODO(Ritvik) formulas + grid lookup)."""
+"""Phase 4.4: tests for app/lighting.py (formulas + grid lookup)."""
 import math
 
 import pytest

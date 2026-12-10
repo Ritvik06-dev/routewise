@@ -1,7 +1,6 @@
 """Phase 4.3: turn what a route passes into an explainable 0-100 safety score.
 
-Functions marked TODO(Ritvik) are the formulas - yours to implement.
-Their tests are in tests/test_scoring.py: run `pytest backend -v` until they pass.
+The formula functions are tested in tests/test_scoring.py (`pytest backend -v`).
 Everything else here (gathering inputs, confidence, breakdown) is plumbing.
 """
 import math
@@ -63,7 +62,7 @@ class RouteScore:
 
 
 # ===========================================================================
-# TODO(Ritvik): the formulas. Each one is small, pure maths: no database, no I/O.
+# The formulas. Each one is small, pure maths: no database, no I/O.
 # ===========================================================================
 
 def coverage_score(positions_m: list[float], route_length_m: float,

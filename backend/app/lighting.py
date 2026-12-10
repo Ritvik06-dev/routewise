@@ -5,7 +5,7 @@ route we estimate lighting from:
   1. VIIRS annual night-time brightness (500 m pixels, 2024) - "is this area lit at night?"
   2. the road type (main roads are more likely to have street lights)
 
-Functions marked TODO(Ritvik) are yours - tests in tests/test_lighting.py.
+Tests are in tests/test_lighting.py.
 """
 import math
 from functools import lru_cache
@@ -33,7 +33,7 @@ DEFAULT_LIGHTING_PRIOR = 0.3
 
 
 # ===========================================================================
-# TODO(Ritvik): the formulas
+# The formulas
 # ===========================================================================
 
 def brightness_to_prior(value: float, dark: float = DARK_VALUE,

@@ -35,8 +35,9 @@ This is a resume / portfolio project. The owner (Ritvik) is learning as he build
 - Global Python is 3.14, but **always use the project venv** at `backend\.venv`.
 - Hardware: 24 GB RAM, RTX 3050 6 GB VRAM.
 - Docker Desktop runs PostGIS and GraphHopper.
-- Ollama runs natively on Windows with `qwen3:8b` (≈6 GB, runs ~30% CPU / 70% GPU).
-  `qwen3:4b` is the fallback if the parser is too slow.
+- Ollama runs natively on Windows. **Default model: `qwen3:4b`** (3.2 GB, 100% GPU,
+  ~54 tokens/s, ~4.5 s per parse when warm, ~15 s cold). `qwen3:8b` doesn't fit in 6 GB VRAM
+  (30% CPU), runs ~8 tokens/s and takes ~40 s per parse. Final choice confirmed in Phase 5.2.
 
 ## Services & ports
 
@@ -87,13 +88,15 @@ routewise/
 │   │   ├── spatial.py          # find_pois_along(), roads_along(): batched PostGIS lookups
 │   │   ├── lighting.py         # VIIRS night-light grid + road-type prior (TODO(Ritvik) formulas)
 │   │   ├── scoring.py          # score_route(); formula functions are TODO(Ritvik)
-│   │   └── engine.py           # evaluate_trip(): route -> sample -> lookup -> score
+│   │   ├── engine.py           # evaluate_trip(): route -> sample -> lookup -> score
+│   │   └── intent.py           # text -> ParsedIntent (Ollama, schema JSON) -> ScoringProfile
 │   ├── scripts/
 │   │   ├── load_osm.py         # pyosmium → PostGIS
 │   │   ├── audit_coverage.py
 │   │   ├── test_routing.py
 │   │   ├── demo_spatial.py
-│   │   └── demo_scoring.py
+│   │   ├── demo_scoring.py
+│   │   └── try_intent.py
 │   ├── pytest.ini              # run tests from repo root: pytest backend -v
 │   └── tests/
 ├── graphhopper/                # config.yml (committed); jar, graph-cache/, logs/ ignored
