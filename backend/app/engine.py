@@ -37,3 +37,38 @@ def pick_fastest_and_safest(results: list[ScoredRoute]) -> tuple[ScoredRoute, Sc
     fastest = min(results, key=lambda r: r.route.duration_s)
     safest = max(results, key=lambda r: r.score.total)
     return fastest, safest
+
+
+# ===========================================================================
+# Phase 5.3: which routes do we show as "Fastest" and "Safest"?
+# ===========================================================================
+MAX_DETOUR_RATIO = 1.3   # a "safest" route may take at most 30% longer than the fastest
+
+
+def travel_minutes(r: ScoredRoute) -> float:
+    """Estimated door-to-door minutes (includes the city slowdown factor)."""
+    return (r.samples[-1].eta - r.samples[0].eta).total_seconds() / 60
+
+
+def choose_routes(results: list[ScoredRoute],
+                  max_detour_ratio: float = MAX_DETOUR_RATIO) -> tuple[ScoredRoute, ScoredRoute]:
+    """Return (fastest, safest). Tests in tests/test_engine.py
+
+    1. results empty -> raise ValueError("no routes")
+    2. fastest = the route with the smallest travel_minutes(r)
+    3. candidates = routes whose travel_minutes(r) <= travel_minutes(fastest) * max_detour_ratio
+       (nobody wants a "safe" route that takes twice as long)
+    4. safest = the candidate with the highest r.score.total;
+       if two are tied on score, prefer the quicker one
+    5. return fastest, safest   (they may be the same route - that's fine)
+
+    Hint: min()/max() accept key=lambda r: ...; a tuple key like (score, -minutes)
+    breaks ties.
+    """
+    if not results:
+        raise ValueError("no routes")
+    fastest = min(results, key=travel_minutes)
+    limit = travel_minutes(fastest) * max_detour_ratio
+    candidates = [r for r in results if travel_minutes(r) <= limit]
+    safest = max(candidates, key=lambda r: (r.score.total, -travel_minutes(r)))
+    return fastest, safest

@@ -69,6 +69,7 @@ curl.exe http://localhost:8989/info
 python backend\scripts\load_osm.py             # (re)load POIs + roads into PostGIS
 python backend\scripts\audit_coverage.py       # data coverage report
 python backend\scripts\test_routing.py         # routing smoke test
+uvicorn app.api:app --reload --app-dir backend  # API on :8000, docs at /docs
 ```
 
 ## Repo layout
@@ -92,7 +93,8 @@ routewise/
 │   │   ├── spatial.py          # find_pois_along(), roads_along(): batched PostGIS lookups
 │   │   ├── lighting.py         # VIIRS night-light grid + road-type prior (TODO(Ritvik) formulas)
 │   │   ├── scoring.py          # score_route(); formula functions are TODO(Ritvik)
-│   │   ├── engine.py           # evaluate_trip(): route -> sample -> lookup -> score
+│   │   ├── engine.py           # evaluate_trip(); choose_routes() (TODO(Ritvik)) fastest vs safest
+│   │   ├── api.py              # FastAPI: /health /personas /parse-intent /geocode /routes/compare
 │   │   ├── intent.py           # text -> ParsedIntent (Ollama, schema JSON) -> ScoringProfile
 │   │   └── evaluation.py       # grade_case(), set_f1() (TODO(Ritvik)) for the parser eval
 │   ├── scripts/
@@ -151,7 +153,7 @@ routewise/
 - [x] **Phase 3** — self-hosted GraphHopper 10.2 + Python routing client with alternatives
 - [x] **Phase 4** — scoring engine: route sampling, ETA, PostGIS POI lookup, opening-hours
       check, normalized factors, three-state signals, confidence, VIIRS lighting, pytest
-- [ ] **Phase 5** — (5.1 parser ✓, 5.2 eval ✓, 5.3 API next) intent parser (Ollama structured output, thinking off, Pydantic,
+- [x] **Phase 5** — intent parser (Ollama structured output, thinking off, Pydantic,
       25-prompt eval, qwen3:8b vs 4b) + FastAPI (`/parse-intent`, `/routes/compare`,
       `/personas`, `/geocode` via Geoapify, cached)
 - [ ] **Phase 6** — frontend: Next.js + TypeScript + MapLibre (OpenFreeMap tiles),
