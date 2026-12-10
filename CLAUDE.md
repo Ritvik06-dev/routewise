@@ -37,7 +37,11 @@ This is a resume / portfolio project. The owner (Ritvik) is learning as he build
 - Docker Desktop runs PostGIS and GraphHopper.
 - Ollama runs natively on Windows. **Default model: `qwen3:4b`** (3.2 GB, 100% GPU,
   ~54 tokens/s, ~4.5 s per parse when warm, ~15 s cold). `qwen3:8b` doesn't fit in 6 GB VRAM
-  (30% CPU), runs ~8 tokens/s and takes ~40 s per parse. Final choice confirmed in Phase 5.2.
+  (30% CPU), runs ~8 tokens/s and takes ~40 s per parse.
+- Intent eval (25 labelled cases, `docs/intent_eval.md`): keyword baseline 66% overall;
+  qwen3:4b prompt v1 84% (`docs/intent_eval_v1.md`) -> prompt v2 **95%** (essentials F1 97%,
+  persona 88%, 4.3 s median). Further prompt tuning would overfit these 25 cases - add a
+  held-out set first.
 
 ## Services & ports
 
@@ -89,15 +93,18 @@ routewise/
 │   │   ├── lighting.py         # VIIRS night-light grid + road-type prior (TODO(Ritvik) formulas)
 │   │   ├── scoring.py          # score_route(); formula functions are TODO(Ritvik)
 │   │   ├── engine.py           # evaluate_trip(): route -> sample -> lookup -> score
-│   │   └── intent.py           # text -> ParsedIntent (Ollama, schema JSON) -> ScoringProfile
+│   │   ├── intent.py           # text -> ParsedIntent (Ollama, schema JSON) -> ScoringProfile
+│   │   └── evaluation.py       # grade_case(), set_f1() (TODO(Ritvik)) for the parser eval
 │   ├── scripts/
 │   │   ├── load_osm.py         # pyosmium → PostGIS
 │   │   ├── audit_coverage.py
 │   │   ├── test_routing.py
 │   │   ├── demo_spatial.py
 │   │   ├── demo_scoring.py
-│   │   └── try_intent.py
+│   │   ├── try_intent.py
+│   │   └── eval_intent.py      # 25 labelled sentences -> docs/intent_eval.md
 │   ├── pytest.ini              # run tests from repo root: pytest backend -v
+│   ├── eval/intent_cases.json  # hand-labelled parser test sentences
 │   └── tests/
 ├── graphhopper/                # config.yml (committed); jar, graph-cache/, logs/ ignored
 ├── docs/data_audit.md
@@ -144,7 +151,7 @@ routewise/
 - [x] **Phase 3** — self-hosted GraphHopper 10.2 + Python routing client with alternatives
 - [x] **Phase 4** — scoring engine: route sampling, ETA, PostGIS POI lookup, opening-hours
       check, normalized factors, three-state signals, confidence, VIIRS lighting, pytest
-- [ ] **Phase 5** — intent parser (Ollama structured output, thinking off, Pydantic,
+- [ ] **Phase 5** — (5.1 parser ✓, 5.2 eval ✓, 5.3 API next) intent parser (Ollama structured output, thinking off, Pydantic,
       25-prompt eval, qwen3:8b vs 4b) + FastAPI (`/parse-intent`, `/routes/compare`,
       `/personas`, `/geocode` via Geoapify, cached)
 - [ ] **Phase 6** — frontend: Next.js + TypeScript + MapLibre (OpenFreeMap tiles),

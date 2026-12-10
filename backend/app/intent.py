@@ -46,11 +46,14 @@ class FactorImportance(BaseModel):
 
 
 class ParsedIntent(BaseModel):
+    # Field order = the order the model writes them. Essentials come BEFORE importance so
+    # the model lists the places while the request is fresh, then rates the factors.
+    # No default for essentials: a default made it optional, and the 4B model often skipped it.
     persona: Persona
     travel_mode: TravelMode
     time_of_day: TimeOfDay
+    essentials: list[PlaceCategory] = Field(max_length=5)
     importance: FactorImportance
-    essentials: list[PlaceCategory] = Field(default_factory=list, max_length=5)
 
 
 # Quick-select personas on the landing page, and the fallback when the LLM fails.
@@ -83,9 +86,14 @@ PERSONA_PRESETS: dict[str, ParsedIntent] = {
 }
 
 SYSTEM_PROMPT = """You convert a person's description of what makes a route feel safe into a JSON form.
-The city is Bangalore, India. Fill in every field of the schema.
+The city is Bangalore, India. The text may be in English, Hindi or Hinglish. Fill in every field.
 
-persona: delivery_rider | student | tourist | ev_driver | general
+persona - pick the FIRST that applies, otherwise "general":
+  delivery_rider: does delivery or gig work (Swiggy, Zomato, Blinkit, Zepto, Dunzo, courier)
+  ev_driver: mentions an electric vehicle (EV, electric car/scooter, Ather, Nexon EV, charging)
+  student: mentions studying, college, university, school, hostel or PG
+  tourist: visiting, travelling, first time in Bangalore, staying at a hotel
+  general: everyone else - office commuters, cab drivers, joggers, cyclists, people going home
 travel_mode: two_wheeler (bike, scooter, motorcycle) | driving (car, cab) | cycling | walking
 time_of_day: unspecified | morning | afternoon | evening | night | late_night (after midnight)
 importance: rate each factor 0-3 (0 = irrelevant for this person, 1 = nice to have,
@@ -96,12 +104,17 @@ importance: rate each factor 0-3 (0 = irrelevant for this person, 1 = nice to ha
   care about open_places, dark_gap and transit.
   main_road, open_places, dark_gap (long empty stretches), lighting, surveillance (CCTV),
   essentials (passing the specific places they need), transit (bus/metro)
-essentials: specific place types they need ON the route, only from:
+essentials: EVERY place type the person names or asks for, only from:
   medical, pharmacy, police, fuel, ev_charging, food, atm, repair, shop, transit
-  (petrol pump -> fuel, mechanic/puncture -> repair, hospital/clinic -> medical,
-   cafe/restaurant/dhaba -> food, charger -> ev_charging, bus stop/metro -> transit)
-
-Only include essentials the person actually asks for or clearly needs. Output JSON only."""
+  petrol / petrol pump / petrol bunk / fuel station -> fuel
+  mechanic / puncture / puncture wala / bike repair -> repair
+  hospital / clinic / doctor -> medical       chemist / medical store -> pharmacy
+  cafe / restaurant / dhaba / food stall / places to eat -> food
+  charger / charging station / charging point -> ev_charging
+  bus stop / bus / metro -> transit           ATM / cash -> atm
+  If the person names one of these, it MUST be in the list. Use [] only if they name none.
+  Do not add places they did not ask for.
+Output JSON only."""
 
 
 # ===========================================================================
