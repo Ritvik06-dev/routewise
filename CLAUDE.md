@@ -69,7 +69,8 @@ curl.exe http://localhost:8989/info
 python backend\scripts\load_osm.py             # (re)load POIs + roads into PostGIS
 python backend\scripts\audit_coverage.py       # data coverage report
 python backend\scripts\test_routing.py         # routing smoke test
-uvicorn app.api:app --reload --app-dir backend  # API on :8000, docs at /docs
+uvicorn app.api:app --reload --app-dir backend  # API on :8000, docs at /docs (run from repo root!)
+cd frontend; npm run dev                        # UI on :3000 (second terminal)
 ```
 
 ## Repo layout
@@ -110,7 +111,14 @@ routewise/
 │   └── tests/
 ├── graphhopper/                # config.yml (committed); jar, graph-cache/, logs/ ignored
 ├── docs/data_audit.md
-└── frontend/                   # Phase 6 (Next.js + TypeScript + MapLibre)
+└── frontend/                   # Next.js 16 + React 19 + Tailwind 4 + maplibre-gl 6 (read frontend/AGENTS.md)
+    └── src/
+        ├── app/page.tsx        # the whole UI: prompt, persona chips, search, cards, map
+        ├── lib/api-types.ts    # GENERATED: npm run gen:api (backend must be running)
+        ├── lib/api.ts          # typed fetch client + error messages
+        ├── lib/format.ts       # labels, colours, number formatting
+        └── components/         # PlaceSearch, PersonaChips, IntentSummary, RouteMap,
+                                #   RouteCard + FactorBars (TODO(Ritvik))
 ```
 
 ## Data model (PostGIS, SRID 4326)
