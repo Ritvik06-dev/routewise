@@ -1,31 +1,39 @@
 import type { FactorOut } from "@/lib/api";
+import { FACTOR_LABELS } from "@/lib/format";
 
 type Props = { factors: FactorOut[] };
 
-/**
- * TODO(Ritvik): the score breakdown - one row per factor.
- *
- * Each FactorOut has:
- *   name          e.g. "lighting"          -> show FACTOR_LABELS[name] (from "@/lib/format")
- *   score         0-1                      -> bar width:  style={{ width: `${score * 100}%` }}
- *   contribution  points out of 100        -> e.g. "+13.2"
- *   weight        0-1, how much it counts  -> hide rows with weight 0
- *   confidence    0-1                      -> fade the bar (e.g. opacity-50) when < 0.5
- *   detail        plain English            -> small grey text under the bar
- *
- * Tailwind bar recipe: an outer <div className="h-1.5 rounded-full bg-slate-100"> with an
- * inner <div className="h-1.5 rounded-full bg-emerald-500" style={{ width: ... }} />
- *
- * The placeholder below works so the page runs; replace it with your version.
- */
 export default function FactorBars({ factors }: Props) {
+  // factors with weight 0 don't count for this user, so don't show them
+  const visible = factors.filter((f) => f.weight > 0);
+
   return (
-    <ul className="mt-3 space-y-1 text-xs text-slate-600">
-      {factors.map((f) => (
-        <li key={f.name}>
-          {f.name}: {Math.round(f.score * 100)}%
-        </li>
-      ))}
+    <ul className="mt-4 space-y-3">
+      {visible.map((f) => {
+        const lowConfidence = f.confidence < 0.5;
+        return (
+          <li key={f.name}>
+            <div className="flex items-baseline justify-between text-xs">
+              <span className="font-medium text-slate-700">
+                {FACTOR_LABELS[f.name] ?? f.name}
+              </span>
+              <span className="text-slate-500">+{f.contribution.toFixed(1)}</span>
+            </div>
+
+            <div className="mt-1 h-1.5 rounded-full bg-slate-100">
+              <div
+                className={`h-1.5 rounded-full bg-emerald-500 ${lowConfidence ? "opacity-40" : ""}`}
+                style={{ width: `${Math.round(f.score * 100)}%` }}
+              />
+            </div>
+
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              {f.detail}
+              {lowConfidence && " · limited data"}
+            </p>
+          </li>
+        );
+      })}
     </ul>
   );
 }
