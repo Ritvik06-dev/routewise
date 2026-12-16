@@ -109,3 +109,41 @@ def test_geocode_without_key_explains_how_to_fix(monkeypatch):
     monkeypatch.delenv("GEOAPIFY_API_KEY", raising=False)
     r = client.get("/geocode", params={"q": "Koramangala"})
     assert r.status_code == 503 and "GEOAPIFY_API_KEY" in r.json()["detail"]
+
+
+# ---------------------------------------------------------------- geocoding
+def test_expand_query_handles_bangalore_shorthand():
+    assert api.expand_query("  MG   Road ") == "mahatma gandhi road"
+    assert api.expand_query("MG Rd") == "mahatma gandhi road"
+    assert api.expand_query("KR Puram") == "krishnarajapuram"
+    assert api.expand_query("Indiranagar") == "indiranagar"        # untouched
+
+
+def test_geocode_falls_back_to_full_search(monkeypatch):
+    monkeypatch.setenv("GEOAPIFY_API_KEY", "test-key")
+    api._geocode_cached.cache_clear()
+    calls = []
+
+    class FakeResponse:
+        def __init__(self, results):
+            self.results = results
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"results": self.results}
+
+    def fake_get(url, params, timeout):
+        calls.append((url.rsplit("/", 1)[-1], params["text"]))
+        if url.endswith("autocomplete"):
+            return FakeResponse([])
+        return FakeResponse([{"formatted": "Mahatma Gandhi Road, Bengaluru",
+                              "lat": 12.975, "lon": 77.606}])
+
+    monkeypatch.setattr(api.httpx, "get", fake_get)
+    r = client.get("/geocode", params={"q": "MG Road"})
+    assert r.status_code == 200
+    assert r.json()[0]["name"].startswith("Mahatma Gandhi Road")
+    assert calls == [("autocomplete", "mahatma gandhi road"),
+                     ("search", "mahatma gandhi road, Bengaluru")]

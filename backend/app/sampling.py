@@ -24,10 +24,12 @@ def slowdown_factor(depature: datetime) -> float:
     return 1.3
 
 def sample_route(coords: list[tuple[float, float]], duration_s: float,
-                 departure: datetime, step_m: float = STEP_M) -> list[SamplePoint]:
+                 departure: datetime, step_m: float = STEP_M,
+                 slowdown: float | None = None) -> list[SamplePoint]:
     """Walk along the route and drop a point every `step_m` metres."""
     total = path_length_m(coords)
-    travel_s = duration_s * slowdown_factor(departure)
+    # traffic slows cars and two-wheelers; walkers and cyclists pass slowdown=1.0
+    travel_s = duration_s * (slowdown if slowdown is not None else slowdown_factor(departure))
 
     if total == 0:
         lon, lat = coords[0]

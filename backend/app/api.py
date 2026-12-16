@@ -5,6 +5,7 @@ Run (from the repo root, venv active):
 Interactive docs:  http://localhost:8000/docs
 """
 import os
+import re
 import threading
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -26,8 +27,8 @@ from app.scoring import ScoringProfile
 WEST, SOUTH, EAST, NORTH = 77.40, 12.80, 77.85, 13.15      # our Bangalore extract
 CITY_CENTRE = (77.5946, 12.9716)                            # (lon, lat) MG Road area
 
-# Only the car profile exists until Phase 7 adds bike/foot profiles.
-VEHICLE_FOR_MODE = {"two_wheeler": "car", "driving": "car", "cycling": "car", "walking": "car"}
+# GraphHopper profile per travel mode (two-wheelers use the car network)
+VEHICLE_FOR_MODE = {"two_wheeler": "car", "driving": "car", "cycling": "bike", "walking": "foot"}
 
 # Map pin colours from the original spec
 PIN_COLOR = {"medical": "red", "pharmacy": "red", "surveillance": "blue",
@@ -155,6 +156,7 @@ class PinOut(BaseModel):
 
 class RouteOut(BaseModel):
     id: int
+    origin: str                        # "default" | "safety_search" (found by our biased search)
     distance_m: float
     minutes: float                     # with the city slowdown factor
     score: float
@@ -191,6 +193,7 @@ def _route_out(i: int, r: ScoredRoute) -> RouteOut:
             for p in r.pois if p.category not in NO_PIN]
     return RouteOut(
         id=i,
+        origin=r.route.origin,
         distance_m=round(r.route.distance_m),
         minutes=round(travel_minutes(r), 1),
         score=r.score.total,
@@ -243,19 +246,45 @@ def parse(req: ParseRequest, llm: LLMClient = Depends(get_llm)):
                          error=result.error, departure=departure_for(result.intent))
 
 
-@lru_cache(maxsize=512)
-def _geocode_cached(query: str, key: str) -> tuple[Place, ...]:
-    """Each Geoapify call costs a credit (3,000/day free), so repeat searches are cached."""
+# Local shorthand the geocoder doesn't know ("MG Road" is "Mahatma Gandhi Road" in OSM)
+BANGALORE_ABBREVIATIONS = {
+    r"\bmg\b": "mahatma gandhi",
+    r"\bkr puram\b": "krishnarajapuram",
+    r"\bkr market\b": "krishna rajendra market",
+    r"\bcbd\b": "central business district",
+    r"\brd\b": "road",
+    r"\bblr\b": "bengaluru",
+}
+
+
+def expand_query(q: str) -> str:
+    """Lower-case, expand local abbreviations, tidy spaces: 'MG Rd' -> 'mahatma gandhi road'."""
+    q = " ".join(q.lower().split())
+    for pattern, full in BANGALORE_ABBREVIATIONS.items():
+        q = re.sub(pattern, full, q)
+    return q
+
+
+def _geoapify(endpoint: str, query: str, key: str) -> list[Place]:
     resp = httpx.get(
-        "https://api.geoapify.com/v1/geocode/autocomplete",
+        f"https://api.geoapify.com/v1/geocode/{endpoint}",
         params={"text": query, "filter": f"rect:{WEST},{SOUTH},{EAST},{NORTH}",
                 "bias": f"proximity:{CITY_CENTRE[0]},{CITY_CENTRE[1]}",
                 "format": "json", "limit": 5, "apiKey": key},
         timeout=10)
     resp.raise_for_status()
-    return tuple(Place(name=r.get("formatted") or r.get("name") or query,
-                       lat=r["lat"], lon=r["lon"])
-                 for r in resp.json().get("results", []))
+    return [Place(name=r.get("formatted") or r.get("name") or query, lat=r["lat"], lon=r["lon"])
+            for r in resp.json().get("results", [])]
+
+
+@lru_cache(maxsize=512)
+def _geocode_cached(query: str, key: str) -> tuple[Place, ...]:
+    """Each Geoapify call costs a credit (3,000/day free), so repeat searches are cached.
+    Autocomplete first (good for partial names); full search as a fallback."""
+    places = _geoapify("autocomplete", query, key)
+    if not places:
+        places = _geoapify("search", f"{query}, Bengaluru", key)
+    return tuple(places)
 
 
 @app.get("/geocode", response_model=list[Place])
@@ -264,7 +293,7 @@ def geocode(q: str = Query(min_length=2, max_length=100)):
     if not key:
         raise HTTPException(503, "Set GEOAPIFY_API_KEY in .env (free key at geoapify.com)")
     try:
-        return list(_geocode_cached(q.strip().lower(), key))
+        return list(_geocode_cached(expand_query(q), key))
     except httpx.HTTPError as exc:
         raise HTTPException(502, f"Geocoding failed: {exc}")
 

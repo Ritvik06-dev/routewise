@@ -16,6 +16,7 @@ export default function PlaceSearch({ label, placeholder, value, onChange }: Pro
   const [results, setResults] = useState<Place[]>([]);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [searchedFor, setSearchedFor] = useState(""); // last query that came back
 
   useEffect(() => {
     const q = query.trim();
@@ -24,15 +25,21 @@ export default function PlaceSearch({ label, placeholder, value, onChange }: Pro
     const timer = setTimeout(async () => {
       try {
         setResults(await geocode(q));
+        setSearchedFor(q);
         setError(null);
       } catch (e) {
+        setResults([]);
+        setSearchedFor(q);
         setError(errorMessage(e));
       }
     }, 350);
     return () => clearTimeout(timer);
   }, [query, value]);
 
-  const showList = open && !value && query.trim().length >= 3 && results.length > 0;
+  const q = query.trim();
+  const searching = open && !value && q.length >= 3 && searchedFor !== q;
+  const showList = open && !value && q.length >= 3 && results.length > 0 && !searching;
+  const noMatches = open && !value && q.length >= 3 && searchedFor === q && results.length === 0 && !error;
 
   return (
     <div className="relative">
@@ -70,6 +77,12 @@ export default function PlaceSearch({ label, placeholder, value, onChange }: Pro
             </li>
           ))}
         </ul>
+      )}
+      {searching && <p className="mt-1 text-xs text-slate-400">Searching...</p>}
+      {noMatches && (
+        <p className="mt-1 text-xs text-amber-700">
+          No places found in Bangalore - try a nearby landmark or the area name.
+        </p>
       )}
       {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
     </div>

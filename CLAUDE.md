@@ -54,8 +54,9 @@ This is a resume / portfolio project. The owner (Ritvik) is learning as he build
 GraphHopper 10.2 was chosen over 11.x because 11 needs Java 25.
 `graphhopper/config.yml` is the official 10.x `config-example.yml` with three edits:
 `datareader.file: /data/bangalore.osm.pbf`, and both `bind_host` values set to `0.0.0.0`
-(required inside Docker). Currently only the `car` profile exists (also used for two-wheelers);
-`foot`/`bike` profiles will be added later.
+(required inside Docker). Phase 7 added `foot` and `bike` profiles (no elevation) and set
+`import.osm.ignored_highways: ""`; two-wheelers use `car`. Changing profiles or encoded values
+requires deleting `graphhopper/graph-cache/` so GraphHopper re-imports.
 
 ## Common commands
 
@@ -94,7 +95,8 @@ routewise/
 │   │   ├── spatial.py          # find_pois_along(), roads_along(): batched PostGIS lookups
 │   │   ├── lighting.py         # VIIRS night-light grid + road-type prior (TODO(Ritvik) formulas)
 │   │   ├── scoring.py          # score_route(); formula functions are TODO(Ritvik)
-│   │   ├── engine.py           # evaluate_trip(); choose_routes() (TODO(Ritvik)) fastest vs safest
+│   │   ├── engine.py           # candidate_routes() + evaluate_trip(); choose_routes() fastest vs safest
+│   │   ├── safety_routing.py   # Phase 7: GraphHopper custom model that discourages minor lanes
 │   │   ├── api.py              # FastAPI: /health /personas /parse-intent /geocode /routes/compare
 │   │   ├── intent.py           # text -> ParsedIntent (Ollama, schema JSON) -> ScoringProfile
 │   │   └── evaluation.py       # grade_case(), set_f1() (TODO(Ritvik)) for the parser eval
