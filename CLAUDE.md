@@ -166,9 +166,9 @@ routewise/
 - [x] **Phase 5** — intent parser (Ollama structured output, thinking off, Pydantic,
       25-prompt eval, qwen3:8b vs 4b) + FastAPI (`/parse-intent`, `/routes/compare`,
       `/personas`, `/geocode` via Geoapify, cached)
-- [ ] **Phase 6** — frontend: Next.js + TypeScript + MapLibre (OpenFreeMap tiles),
+- [x] **Phase 6** — frontend: Next.js + TypeScript + MapLibre (OpenFreeMap tiles),
       types generated with `openapi-typescript`, persona chips, comparison cards, colored pins
-- [ ] **Phase 7** — safety-biased routing via GraphHopper custom models (dark-zone areas,
+- [x] **Phase 7** — (done: foot/bike profiles, road-class custom model; not done: dark-zone areas, essential stops) safety-biased routing via GraphHopper custom models (dark-zone areas,
       main-road preference, max detour) + foot/bike profiles
 - [ ] **Phase 8** — deploy (Vercel + VM; hosted LLM or preset mode for the demo), README,
       demo video
