@@ -1,22 +1,58 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { errorMessage, geocode, type Place } from "@/lib/api";
+import { BANGALORE_BOUNDS, errorMessage, geocode, type Place } from "@/lib/api";
 
 type Props = {
   label: string;
   placeholder?: string;
   value: Place | null;
   onChange: (place: Place | null) => void;
+  locate?: boolean;            // show "Use my location" (for the start point)
+  onFocusInput?: () => void;   // e.g. expand the mobile sheet so the keyboard doesn't hide results
 };
 
 /** Search box with Bangalore-only suggestions from /geocode (debounced). */
-export default function PlaceSearch({ label, placeholder, value, onChange }: Props) {
+export default function PlaceSearch({
+  label, placeholder, value, onChange, locate, onFocusInput,
+}: Props) {
   const [query, setQuery] = useState(value?.name ?? "");
   const [results, setResults] = useState<Place[]>([]);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchedFor, setSearchedFor] = useState(""); // last query that came back
+  const [locating, setLocating] = useState(false);
+
+  function locateMe() {
+    if (!("geolocation" in navigator)) {
+      setError("Location isn't available in this browser.");
+      return;
+    }
+    setLocating(true);
+    setError(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        const { latitude: lat, longitude: lon } = pos.coords;
+        const b = BANGALORE_BOUNDS;
+        if (lat < b.south || lat > b.north || lon < b.west || lon > b.east) {
+          setError("You seem to be outside Bangalore - RouteWise only covers Bengaluru for now.");
+          return;
+        }
+        const here: Place = { name: "Current location", lat, lon };
+        onChange(here);
+        setQuery(here.name);
+        setOpen(false);
+      },
+      (err) => {
+        setLocating(false);
+        setError(err.code === err.PERMISSION_DENIED
+          ? "Location permission was denied - allow it in your browser settings."
+          : "Couldn't get your location - try again or type a place.");
+      },
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
+    );
+  }
 
   useEffect(() => {
     const q = query.trim();
@@ -43,7 +79,19 @@ export default function PlaceSearch({ label, placeholder, value, onChange }: Pro
 
   return (
     <div className="relative">
-      <label className="hud-label mb-1.5 block">{label}</label>
+      <div className="mb-1.5 flex items-center justify-between">
+        <label className="hud-label">{label}</label>
+        {locate && (
+          <button
+            type="button"
+            onClick={locateMe}
+            disabled={locating}
+            className="hud-label text-accent transition hover:brightness-125 disabled:opacity-60"
+          >
+            {locating ? "Locating…" : "◎ Use my location"}
+          </button>
+        )}
+      </div>
       <input
         value={query}
         placeholder={placeholder}
@@ -52,7 +100,10 @@ export default function PlaceSearch({ label, placeholder, value, onChange }: Pro
           setOpen(true);
           if (value) onChange(null);
         }}
-        onFocus={() => setOpen(true)}
+        onFocus={() => {
+          setOpen(true);
+          onFocusInput?.();
+        }}
         onBlur={() => setOpen(false)}
         className="w-full rounded-lg border border-line bg-surface-2 px-3 py-2.5 pr-9 text-sm text-fg placeholder:text-faint focus:border-accent focus:outline-none"
       />

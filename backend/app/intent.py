@@ -90,11 +90,16 @@ The city is Bangalore, India. The text may be in English, Hindi or Hinglish. Fil
 
 persona - pick the FIRST that applies, otherwise "general":
   delivery_rider: does delivery or gig work (Swiggy, Zomato, Blinkit, Zepto, Dunzo, courier)
-  ev_driver: mentions an electric vehicle (EV, electric car/scooter, Ather, Nexon EV, charging)
+  ev_driver: drives a fully electric or plug-in vehicle (EV, electric car/scooter, Ather,
+    Nexon EV) or needs charging. Petrol, diesel, CNG and hybrid (self-charging) cars are
+    NOT ev_driver: they are general and need fuel.
   student: mentions studying, college, university, school, hostel or PG
   tourist: visiting, travelling, first time in Bangalore, staying at a hotel
   general: everyone else - office commuters, cab drivers, joggers, cyclists, people going home
 travel_mode: two_wheeler (bike, scooter, motorcycle) | driving (car, cab) | cycling | walking
+  A car of any kind (petrol, diesel, CNG, hybrid, electric) is driving.
+  If they don't say how they travel: delivery riders -> two_wheeler; anyone needing fuel or
+  charging has a vehicle -> driving; students and tourists -> walking; everyone else -> driving.
 time_of_day: unspecified | morning | afternoon | evening | night | late_night (after midnight)
 importance: rate each factor 0-3 (0 = irrelevant for this person, 1 = nice to have,
   2 = important, 3 = explicitly demanded or critical for this persona).
@@ -106,7 +111,8 @@ importance: rate each factor 0-3 (0 = irrelevant for this person, 1 = nice to ha
   essentials (passing the specific places they need), transit (bus/metro)
 essentials: EVERY place type the person names or asks for, only from:
   medical, pharmacy, police, fuel, ev_charging, food, atm, repair, shop, transit
-  petrol / petrol pump / petrol bunk / fuel station -> fuel
+  petrol / diesel / CNG / petrol pump / petrol bunk / fuel station -> fuel
+  A hybrid needs fuel; a plug-in hybrid may ask for both fuel and ev_charging.
   mechanic / puncture / puncture wala / bike repair -> repair
   hospital / clinic / doctor -> medical       chemist / medical store -> pharmacy
   cafe / restaurant / dhaba / food stall / places to eat -> food
@@ -215,7 +221,7 @@ class IntentResult:
 _PERSONA_KEYWORDS = {
     "delivery_rider": ["deliver", "rider", "swiggy", "zomato", "zepto", "blinkit", "dunzo",
                        "courier", "gig"],
-    "ev_driver": ["ev ", "electric", "charging", "charger", "tesla", "nexon ev"],
+    "ev_driver": [" ev ", " ev,", " ev.", "electric", "charging", "charger", "tesla", "nexon ev"],
     "student": ["student", "college", "hostel", "campus", "university", "school", "pg "],
     "tourist": ["tourist", "visiting", "first time", "new to bangalore", "hotel", "travel"],
 }
@@ -224,10 +230,37 @@ _PERSONA_KEYWORDS = {
 def keyword_fallback(text: str) -> ParsedIntent:
     """No LLM available/valid: pick a persona preset from simple keywords."""
     t = f" {text.lower()} "
+    # a (self-charging) hybrid runs on petrol: "charging" in it doesn't make it an EV
+    hybrid = "hybrid" in t and "plug" not in t
     for persona, words in _PERSONA_KEYWORDS.items():
+        if persona == "ev_driver" and hybrid:
+            continue
         if any(w in t for w in words):
             return PERSONA_PRESETS[persona].model_copy(deep=True)
     return PERSONA_PRESETS["general"].model_copy(deep=True)
+
+
+# Places only a motor vehicle needs (fuel: petrol/diesel/CNG/hybrid; ev_charging: EVs)
+_VEHICLE_ESSENTIALS = {"fuel", "ev_charging"}
+
+
+def fix_travel_mode(intent: ParsedIntent) -> ParsedIntent:
+    """Sanity checks on the LLM's answer (our code decides, the LLM only suggests).
+
+    1. Nobody on foot or a bicycle needs a petrol pump or a charger. "I need a fuel stop and
+       a cafe" names no mode, and the small model sometimes picks walking, which turns a
+       1-hour drive into a 4-hour walk. Any car or scooter needs fuel or charging, so we
+       can't tell which: delivery riders get two_wheeler, everyone else driving. (Both use
+       the same road network in GraphHopper, so the route is the same either way.)
+       Bike repair stays allowed for cyclists, so "repair" is not in the list.
+    2. Asking for fuel but not charging means a petrol/diesel/CNG/hybrid vehicle, not an EV.
+    """
+    if intent.travel_mode in ("walking", "cycling") and _VEHICLE_ESSENTIALS & set(intent.essentials):
+        intent.travel_mode = "two_wheeler" if intent.persona == "delivery_rider" else "driving"
+    if (intent.persona == "ev_driver" and "fuel" in intent.essentials
+            and "ev_charging" not in intent.essentials):
+        intent.persona = "general"
+    return intent
 
 
 def parse_intent(text: str, client: LLMClient | None = None, retries: int = 1) -> IntentResult:
@@ -241,6 +274,7 @@ def parse_intent(text: str, client: LLMClient | None = None, retries: int = 1) -
             raw = client.generate_json(SYSTEM_PROMPT, text, schema)
             intent = ParsedIntent.model_validate_json(raw)
             intent.essentials = list(dict.fromkeys(intent.essentials))   # drop duplicates
+            intent = fix_travel_mode(intent)
             return IntentResult(intent, "llm", (time.perf_counter() - start) * 1000)
         except (httpx.TimeoutException, httpx.ConnectError) as exc:
             # Ollama is down or too slow: retrying would only double the wait

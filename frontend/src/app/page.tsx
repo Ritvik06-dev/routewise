@@ -1,12 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   compareRoutes, errorMessage, getPersonas, parseIntent,
   type CompareResponse, type ParseResponse, type PersonaOut, type Place,
 } from "@/lib/api";
 import { formatDeparture } from "@/lib/format";
+import { useBottomSheet } from "@/lib/useBottomSheet";
 import { useMapTheme } from "@/lib/useMapTheme";
 import IntentSummary from "@/components/IntentSummary";
 import PersonaChips from "@/components/PersonaChips";
@@ -30,6 +31,8 @@ const STATUS_TEXT: Record<Status, string> = {
 
 export default function Home() {
   const { mode, theme, setMode } = useMapTheme();
+  const sheet = useBottomSheet("half");
+  const resultsRef = useRef<HTMLElement | null>(null);
   const [personas, setPersonas] = useState<PersonaOut[]>([]);
   const [text, setText] = useState("");
   const [persona, setPersona] = useState<string | null>(null);
@@ -74,6 +77,7 @@ export default function Home() {
       });
       setResult(res);
       setSelectedId(res.safest_id);
+      sheet.setSnap("half");
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -94,26 +98,60 @@ export default function Home() {
     (r) => r.id !== result.fastest_id && r.id !== result.safest_id,
   ) ?? [];
   const busy = status !== "idle";
+  const safest = result ? routeById(result.safest_id) : undefined;
+
+  // bring the result cards into view (in the sidebar, or in the mobile sheet)
+  useEffect(() => {
+    if (result) resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [result]);
 
   return (
-    <main className="flex h-screen flex-col bg-bg text-fg md:flex-row">
-      <aside className="hud-scroll w-full shrink-0 overflow-y-auto border-r border-line bg-surface md:w-[440px]">
-        {/* header bar */}
-        <header className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-5 py-4">
-          <div>
-            <div className="flex items-center gap-2 font-mono text-sm font-semibold tracking-[0.24em]">
-              <span className="h-2 w-2 rounded-full bg-accent shadow-glow" />
-              ROUTEWISE
+    <main className="relative h-dvh overflow-hidden bg-bg text-fg md:flex md:flex-row">
+      {/* Phones: a draggable bottom sheet over a full-screen map. md+: a fixed sidebar. */}
+      <aside
+        ref={sheet.sheetRef}
+        style={sheet.style}
+        className={`fixed inset-x-0 bottom-0 z-20 flex h-[var(--sheet-h)] flex-col rounded-t-2xl border-t border-line-strong bg-surface shadow-[0_-16px_40px_-16px_rgba(0,0,0,0.5)] ${
+          sheet.dragging ? "" : "transition-[height] duration-300 ease-out"
+        } md:static md:z-auto md:h-full md:w-[440px] md:shrink-0 md:rounded-none md:border-t-0 md:border-r md:border-line md:shadow-none md:transition-none`}
+      >
+        {/* drag area: handle + header (only draggable on phones) */}
+        <div {...sheet.handleProps} className="shrink-0 touch-none select-none md:touch-auto md:select-auto">
+          <div className="flex justify-center pt-2 md:hidden" aria-hidden>
+            <span className="h-1 w-10 rounded-full bg-line-strong" />
+          </div>
+          <header className="flex items-center justify-between border-b border-line px-5 py-3 md:py-4">
+            <div>
+              <div className="flex items-center gap-2 font-mono text-sm font-semibold tracking-[0.24em]">
+                <span className="h-2 w-2 rounded-full bg-accent shadow-glow" />
+                ROUTEWISE
+              </div>
+              <p className="mt-1 text-xs text-muted">Custom safety engine · Bengaluru</p>
             </div>
-            <p className="mt-1 text-xs text-muted">Custom safety engine · Bengaluru</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className={`h-1.5 w-1.5 rounded-full ${busy ? "animate-pulse bg-warn" : "bg-good"}`} />
-            <span className="hud-label">{STATUS_TEXT[status]}</span>
-          </div>
-        </header>
+            <div className="flex items-center gap-2">
+              <span className={`h-1.5 w-1.5 rounded-full ${busy ? "animate-pulse bg-warn" : "bg-good"}`} />
+              <span className="hud-label">{STATUS_TEXT[status]}</span>
+            </div>
+          </header>
 
-        <div className="space-y-7 p-5">
+          {/* phone-only summary, visible even when the sheet is collapsed */}
+          {result && safest && (
+            <div className="flex items-center justify-between border-b border-line px-5 py-2 md:hidden">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+                ◆ {result.same_route ? "Fastest & safest" : "Safest"}
+              </span>
+              <span className="readout text-sm text-fg">
+                {Math.round(safest.score)}<span className="text-faint">/100</span>
+                <span className="mx-2 text-faint">·</span>
+                {Math.round(safest.minutes)} min
+                <span className="mx-2 text-faint">·</span>
+                {(safest.distance_m / 1000).toFixed(1)} km
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="hud-scroll flex-1 space-y-7 overflow-y-auto overscroll-contain p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           {/* 01: what safety means */}
           <section className="space-y-3">
             <div className="hud-label">01 · Define safety</div>
@@ -122,6 +160,7 @@ export default function Home() {
             </h1>
             <textarea
               value={text}
+              onFocus={() => sheet.setSnap("full")}
               onChange={(e) => {
                 setText(e.target.value);
                 if (e.target.value) setPersona(null);
@@ -144,8 +183,21 @@ export default function Home() {
           {/* 02: where */}
           <section className="space-y-3">
             <div className="hud-label">02 · Route</div>
-            <PlaceSearch label="From" placeholder="e.g. Jayanagar" value={start} onChange={setStart} />
-            <PlaceSearch label="To" placeholder="e.g. Hebbal" value={end} onChange={setEnd} />
+            <PlaceSearch
+              label="From"
+              placeholder="e.g. Jayanagar"
+              value={start}
+              onChange={setStart}
+              locate
+              onFocusInput={() => sheet.setSnap("full")}
+            />
+            <PlaceSearch
+              label="To"
+              placeholder="e.g. Hebbal"
+              value={end}
+              onChange={setEnd}
+              onFocusInput={() => sheet.setSnap("full")}
+            />
             <button
               type="button"
               onClick={handleCompare}
@@ -169,7 +221,7 @@ export default function Home() {
 
           {/* 03: results */}
           {result && (
-            <section className="space-y-3">
+            <section ref={resultsRef} className="scroll-mt-4 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="hud-label">03 · Analysis</span>
                 <span className="readout text-[10px] uppercase tracking-[0.12em] text-muted">
@@ -220,7 +272,7 @@ export default function Home() {
         </div>
       </aside>
 
-      <section className="relative min-h-[55vh] flex-1">
+      <section className="absolute inset-0 md:relative md:inset-auto md:h-full md:flex-1">
         <RouteMap
           routes={result?.routes ?? []}
           fastestId={result?.fastest_id ?? null}
@@ -231,7 +283,7 @@ export default function Home() {
           end={end}
           theme={theme}
         />
-        <div className="absolute left-3 top-3 z-10">
+        <div className="absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] z-10">
           <ThemeToggle mode={mode} theme={theme} onChange={setMode} />
         </div>
       </section>

@@ -26,6 +26,12 @@ export function themeForTime(date: Date): ResolvedTheme {
  */
 export const THEME_BOOT_SCRIPT = `(function(){var t=null;try{var m=localStorage.getItem("${THEME_STORAGE_KEY}");if(m==="day"||m==="night")t=m;}catch(e){}if(!t){var d=new Date(),x=d.getHours()*60+d.getMinutes();t=x>=${DAY_START_MIN}&&x<${NIGHT_START_MIN}?"day":"night";}document.documentElement.setAttribute("data-theme",t);})()`;
 
+/** Browser / phone status-bar colour per theme (matches --surface / --bg). */
+export const THEME_COLOR: Record<ResolvedTheme, string> = {
+  night: "#0F1115",
+  day: "#F4F6F9",
+};
+
 /** Muted base maps (free OpenFreeMap tiles, no key): low-contrast roads so the HUD pops. */
 export const MAP_STYLE: Record<ResolvedTheme, string> = {
   night: "https://tiles.openfreemap.org/styles/dark",

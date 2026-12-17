@@ -121,6 +121,8 @@ routewise/
         ├── lib/format.ts       # labels and number formatting
         ├── lib/theme.ts        # Tactical HUD: day/night map styles + palettes, no-flash boot script
         ├── lib/useMapTheme.ts  # Auto (06:00-18:30 day) / Day / Night, sets <html data-theme>
+        ├── lib/useBottomSheet.ts # phone layout: draggable sheet (peek / half / full)
+        ├── app/manifest.ts     # PWA manifest; icons in public/icons, app/apple-icon.png
         ├── app/globals.css     # design tokens (CSS vars -> Tailwind: bg-surface, text-accent, readout...)
         └── components/         # PlaceSearch, PersonaChips, IntentSummary, RouteMap (theme-aware,
                                 #   swaps tile style in place), ThemeToggle, RouteCard, FactorBars

@@ -2,7 +2,7 @@
 
 import { useCallback, useLayoutEffect, useSyncExternalStore } from "react";
 import {
-  THEME_STORAGE_KEY, themeForTime, type ResolvedTheme, type ThemeMode,
+  THEME_COLOR, THEME_STORAGE_KEY, themeForTime, type ResolvedTheme, type ThemeMode,
 } from "./theme";
 
 /**
@@ -57,6 +57,10 @@ export function useMapTheme() {
   // development remount clears the attribute the boot script set).
   useLayoutEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
+    // phone status bar / installed-app title bar follows the theme too
+    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+      meta.setAttribute("content", THEME_COLOR[theme]);
+    });
   }, [theme]);
 
   const setMode = useCallback((next: ThemeMode) => {

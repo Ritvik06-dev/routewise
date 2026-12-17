@@ -16,6 +16,9 @@ export type RouteOut = Schemas["RouteOut"];
 export type PinOut = Schemas["PinOut"];
 export type FactorOut = Schemas["FactorOut"];
 
+/** The area RouteWise covers (same box as the backend's OSM extract). */
+export const BANGALORE_BOUNDS = { west: 77.4, south: 12.8, east: 77.85, north: 13.15 };
+
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export class ApiError extends Error {

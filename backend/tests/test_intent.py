@@ -5,7 +5,7 @@ from datetime import datetime
 import pytest
 
 from app.intent import (PERSONA_PRESETS, FactorImportance, ParsedIntent, departure_for,
-                        importance_to_weight, intent_to_profile, keyword_fallback,
+                        fix_travel_mode, importance_to_weight, intent_to_profile, keyword_fallback,
                         parse_intent)
 from app.scoring import ScoringProfile
 
@@ -118,3 +118,53 @@ def test_departure_is_next_occurrence_of_bucket():
     assert departure_for(night, now) == datetime(2026, 12, 11, 22, 0)
     late = night.model_copy(update={"time_of_day": "late_night"})  # 01:00 bucket
     assert departure_for(late, now) == datetime(2026, 12, 11, 1, 0)
+
+
+def _intent(mode: str, essentials: list[str]) -> ParsedIntent:
+    return PERSONA_PRESETS["general"].model_copy(
+        update={"travel_mode": mode, "essentials": essentials}, deep=True)
+
+
+@pytest.mark.parametrize("persona, mode, essentials, expected", [
+    ("general", "walking", ["fuel", "food"], "driving"),      # "I need a fuel stop and a cafe"
+    ("delivery_rider", "walking", ["fuel"], "two_wheeler"),
+    ("general", "cycling", ["fuel"], "driving"),
+    ("ev_driver", "walking", ["ev_charging"], "driving"),
+    ("general", "cycling", ["repair"], "cycling"),            # bike repair is fine on a bicycle
+    ("student", "walking", ["food", "pharmacy"], "walking"),
+    ("general", "driving", ["fuel"], "driving"),
+    ("ev_driver", "two_wheeler", ["ev_charging"], "two_wheeler"),  # Ather scooter keeps its mode
+])
+def test_fix_travel_mode(persona, mode, essentials, expected):
+    intent = _intent(mode, essentials).model_copy(update={"persona": persona})
+    assert fix_travel_mode(intent).travel_mode == expected
+
+
+@pytest.mark.parametrize("essentials, expected", [
+    (["fuel"], "general"),                   # petrol / diesel / hybrid car, not an EV
+    (["ev_charging"], "ev_driver"),
+    (["fuel", "ev_charging"], "ev_driver"),  # plug-in hybrid
+])
+def test_fuel_only_driver_is_not_ev(essentials, expected):
+    intent = _intent("driving", essentials).model_copy(update={"persona": "ev_driver"})
+    assert fix_travel_mode(intent).persona == expected
+
+
+@pytest.mark.parametrize("text, persona", [
+    ("I drive a Toyota hybrid, need a petrol pump", "general"),
+    ("self-charging hybrid car, going home", "general"),
+    ("plug-in hybrid, need a charging point", "ev_driver"),
+    ("my EV battery is low", "ev_driver"),
+    ("I have a petrol car and need fuel", "general"),
+    ("going to Seven Hills hospital", "general"),   # "Seven" must not match "ev"
+])
+def test_keyword_fallback_car_types(text, persona):
+    assert keyword_fallback(text).persona == persona
+
+
+def test_parse_applies_travel_mode_fix():
+    walker_wanting_fuel = json.loads(RIDER_JSON) | {"persona": "general", "travel_mode": "walking",
+                                                    "essentials": ["fuel", "food"]}
+    result = parse_intent("I need a fuel stop and a cafe to eat",
+                          FakeClient(json.dumps(walker_wanting_fuel)))
+    assert result.intent.travel_mode == "driving"

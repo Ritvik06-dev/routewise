@@ -115,9 +115,13 @@ export default function RouteMap({
       style: MAP_STYLE[styleTheme.current],
       center: BANGALORE,
       zoom: 11,
-      attributionControl: { compact: true },
+      attributionControl: false,
     });
+    // On phones the bottom sheet covers the bottom edge, so the map credits go top-right.
+    const mobile = window.matchMedia("(max-width: 767px)").matches;
     map.addControl(new maplibregl.NavigationControl(), "top-right");
+    map.addControl(new maplibregl.AttributionControl({ compact: true }),
+      mobile ? "top-right" : "bottom-right");
 
     map.on("load", () => {
       addOverlay(map, MAP_PALETTE[styleTheme.current], latest.current.lines, latest.current.pins);
@@ -227,7 +231,12 @@ export default function RouteMap({
     for (const r of routes) {
       for (const c of lineOf(r).coordinates) bounds.extend(c as [number, number]);
     }
-    map.fitBounds(bounds, { padding: 70, duration: 800 });
+    // on phones, keep the routes above the half-open bottom sheet
+    const mobile = window.matchMedia("(max-width: 767px)").matches;
+    const padding = mobile
+      ? { top: 70, left: 30, right: 30, bottom: Math.round(window.innerHeight * 0.52) + 24 }
+      : 70;
+    map.fitBounds(bounds, { padding, duration: 800 });
   }, [loaded, routes]);
 
   // 5. Start and destination markers, coloured for the theme.
@@ -259,7 +268,7 @@ export default function RouteMap({
     <div className="relative h-full w-full">
       <div ref={containerRef} className="h-full w-full" />
 
-      <div className="absolute bottom-8 left-3 rounded-lg border border-line bg-surface p-3 shadow-lg">
+      <div className="absolute bottom-8 left-3 hidden rounded-lg border border-line bg-surface p-3 shadow-lg md:block">
         <div className="hud-label mb-2">Route</div>
         <div className="space-y-1 font-mono text-[11px] text-muted">
           <div className="flex items-center gap-2">
