@@ -25,19 +25,7 @@ export const MODE_LABELS: Record<string, string> = {
   walking: "on foot",
 };
 
-/** Pin colours from the original spec (API sends the colour name). */
-export const PIN_HEX: Record<string, string> = {
-  red: "#dc2626",    // medical
-  blue: "#2563eb",   // CCTV
-  yellow: "#eab308", // fuel / charging
-  green: "#16a34a",  // open shops, food, ATMs, police, transit
-};
-
-export const ROUTE_COLORS = {
-  safest: "#059669",
-  fastest: "#475569",
-  other: "#94a3b8",
-};
+// Map and pin colours are theme-dependent: see MAP_PALETTE in src/lib/theme.ts
 
 export const formatMinutes = (m: number) => `${Math.round(m)} min`;
 export const formatKm = (meters: number) => `${(meters / 1000).toFixed(1)} km`;

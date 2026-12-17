@@ -7,20 +7,29 @@ import {
   type CompareResponse, type ParseResponse, type PersonaOut, type Place,
 } from "@/lib/api";
 import { formatDeparture } from "@/lib/format";
+import { useMapTheme } from "@/lib/useMapTheme";
 import IntentSummary from "@/components/IntentSummary";
 import PersonaChips from "@/components/PersonaChips";
 import PlaceSearch from "@/components/PlaceSearch";
 import RouteCard, { type RouteLabel } from "@/components/RouteCard";
+import ThemeToggle from "@/components/ThemeToggle";
 
 // MapLibre needs the browser (window, WebGL), so the map is never rendered on the server.
 const RouteMap = dynamic(() => import("@/components/RouteMap"), {
   ssr: false,
-  loading: () => <div className="h-full w-full animate-pulse bg-slate-100" />,
+  loading: () => <div className="h-full w-full animate-pulse bg-surface-2" />,
 });
 
 type Status = "idle" | "parsing" | "routing";
 
+const STATUS_TEXT: Record<Status, string> = {
+  idle: "Ready",
+  parsing: "Parsing intent",
+  routing: "Scoring routes",
+};
+
 export default function Home() {
+  const { mode, theme, setMode } = useMapTheme();
   const [personas, setPersonas] = useState<PersonaOut[]>([]);
   const [text, setText] = useState("");
   const [persona, setPersona] = useState<string | null>(null);
@@ -78,39 +87,50 @@ export default function Home() {
     : result.same_route
       ? [{ id: result.safest_id, label: "Fastest & Safest" }]
       : [
-          { id: result.fastest_id, label: "Fastest" },
           { id: result.safest_id, label: "Safest", extra: result.extra_minutes },
+          { id: result.fastest_id, label: "Fastest" },
         ];
   const others = result?.routes.filter(
     (r) => r.id !== result.fastest_id && r.id !== result.safest_id,
   ) ?? [];
+  const busy = status !== "idle";
 
   return (
-    <main className="flex h-screen flex-col md:flex-row">
-      <aside className="w-full shrink-0 space-y-5 overflow-y-auto border-r border-slate-200 bg-white p-5 md:w-[420px]">
-        <header>
-          <div className="text-sm font-semibold tracking-wide text-emerald-700">RouteWise</div>
-          <p className="text-xs text-slate-500">
-            Don&apos;t just find the fastest route, build your own definition of a safe route.
-          </p>
+    <main className="flex h-screen flex-col bg-bg text-fg md:flex-row">
+      <aside className="hud-scroll w-full shrink-0 overflow-y-auto border-r border-line bg-surface md:w-[440px]">
+        {/* header bar */}
+        <header className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-5 py-4">
+          <div>
+            <div className="flex items-center gap-2 font-mono text-sm font-semibold tracking-[0.24em]">
+              <span className="h-2 w-2 rounded-full bg-accent shadow-glow" />
+              ROUTEWISE
+            </div>
+            <p className="mt-1 text-xs text-muted">Custom safety engine · Bengaluru</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className={`h-1.5 w-1.5 rounded-full ${busy ? "animate-pulse bg-warn" : "bg-good"}`} />
+            <span className="hud-label">{STATUS_TEXT[status]}</span>
+          </div>
         </header>
 
-        <section className="space-y-3">
-          <h1 className="text-2xl font-semibold leading-tight text-slate-900">
-            What does <span className="text-emerald-600">SAFETY</span> mean to you?
-          </h1>
-          <textarea
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              if (e.target.value) setPersona(null);
-            }}
-            rows={3}
-            placeholder="e.g. I deliver for Swiggy at night on my scooter, I need petrol pumps and puncture shops on the way"
-            className="w-full resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          />
-          <div>
-            <div className="mb-1.5 text-xs text-slate-500">or pick a persona</div>
+        <div className="space-y-7 p-5">
+          {/* 01: what safety means */}
+          <section className="space-y-3">
+            <div className="hud-label">01 · Define safety</div>
+            <h1 className="text-[22px] font-semibold leading-tight">
+              What does <span className="text-accent">safety</span> mean to you?
+            </h1>
+            <textarea
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                if (e.target.value) setPersona(null);
+              }}
+              rows={3}
+              placeholder="e.g. I deliver for Swiggy at night on my scooter, I need petrol pumps and puncture shops on the way"
+              className="w-full resize-none rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-sm leading-relaxed text-fg placeholder:text-faint focus:border-accent focus:outline-none"
+            />
+            <div className="hud-label pt-1">or load a profile</div>
             <PersonaChips
               personas={personas}
               selected={persona}
@@ -119,69 +139,85 @@ export default function Home() {
                 if (id) setText("");
               }}
             />
-          </div>
-        </section>
+          </section>
 
-        <section className="space-y-3">
-          <PlaceSearch label="From" placeholder="e.g. Jayanagar" value={start} onChange={setStart} />
-          <PlaceSearch label="To" placeholder="e.g. Hebbal" value={end} onChange={setEnd} />
-        </section>
-
-        <button
-          type="button"
-          onClick={handleCompare}
-          disabled={status !== "idle"}
-          className="w-full rounded-lg bg-emerald-600 py-2.5 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-60"
-        >
-          {status === "parsing"
-            ? "Understanding your needs..."
-            : status === "routing"
-              ? "Scoring routes..."
-              : "Compare routes"}
-        </button>
-
-        {error && (
-          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
-        )}
-
-        {parsed && text.trim() === parsedFor && <IntentSummary parsed={parsed} />}
-
-        {result && (
+          {/* 02: where */}
           <section className="space-y-3">
-            <div className="text-xs text-slate-500">
-              Scored for {formatDeparture(result.departure)}
-              {result.same_route && " · no safer route within 30% extra time"}
-            </div>
-            {cards.map(({ id, label, extra }) => {
-              const route = routeById(id);
-              return route ? (
-                <RouteCard
-                  key={label}
-                  route={route}
-                  label={label}
-                  extraMinutes={extra}
-                  selected={selectedId === id}
-                  onSelect={() => setSelectedId(id)}
-                />
-              ) : null;
-            })}
-            {others.length > 0 && (
-              <div className="text-xs text-slate-500">
-                Other options:{" "}
-                {others.map((r) => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => setSelectedId(r.id)}
-                    className={`mr-2 underline ${selectedId === r.id ? "text-slate-900" : ""}`}
-                  >
-                    {Math.round(r.score)}/100 · {Math.round(r.minutes)} min
-                  </button>
-                ))}
-              </div>
+            <div className="hud-label">02 · Route</div>
+            <PlaceSearch label="From" placeholder="e.g. Jayanagar" value={start} onChange={setStart} />
+            <PlaceSearch label="To" placeholder="e.g. Hebbal" value={end} onChange={setEnd} />
+            <button
+              type="button"
+              onClick={handleCompare}
+              disabled={busy}
+              className="w-full rounded-lg bg-accent py-3 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-on-accent transition hover:brightness-110 disabled:opacity-60"
+            >
+              {status === "parsing"
+                ? "▸ Parsing intent…"
+                : status === "routing"
+                  ? "▸ Scoring routes…"
+                  : "Compare routes"}
+            </button>
+            {error && (
+              <p className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
+                {error}
+              </p>
             )}
           </section>
-        )}
+
+          {parsed && text.trim() === parsedFor && <IntentSummary parsed={parsed} />}
+
+          {/* 03: results */}
+          {result && (
+            <section className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="hud-label">03 · Analysis</span>
+                <span className="readout text-[10px] uppercase tracking-[0.12em] text-muted">
+                  Scored for {formatDeparture(result.departure)}
+                </span>
+              </div>
+              {result.same_route && (
+                <p className="text-xs text-muted">
+                  No safer route within 30% extra time - the fastest is also the safest.
+                </p>
+              )}
+              {cards.map(({ id, label, extra }) => {
+                const route = routeById(id);
+                return route ? (
+                  <RouteCard
+                    key={label}
+                    route={route}
+                    label={label}
+                    extraMinutes={extra}
+                    selected={selectedId === id}
+                    onSelect={() => setSelectedId(id)}
+                  />
+                ) : null;
+              })}
+              {others.length > 0 && (
+                <div>
+                  <div className="hud-label mb-2">Other options</div>
+                  <div className="flex flex-wrap gap-2">
+                    {others.map((r) => (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => setSelectedId(r.id)}
+                        className={`readout rounded-md border px-2.5 py-1 text-xs transition ${
+                          selectedId === r.id
+                            ? "border-accent text-accent"
+                            : "border-line text-muted hover:border-line-strong hover:text-fg"
+                        }`}
+                      >
+                        {Math.round(r.score)}/100 · {Math.round(r.minutes)} min
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+        </div>
       </aside>
 
       <section className="relative min-h-[55vh] flex-1">
@@ -193,7 +229,11 @@ export default function Home() {
           onSelectRoute={setSelectedId}
           start={start}
           end={end}
+          theme={theme}
         />
+        <div className="absolute left-3 top-3 z-10">
+          <ThemeToggle mode={mode} theme={theme} onChange={setMode} />
+        </div>
       </section>
     </main>
   );

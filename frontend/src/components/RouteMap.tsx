@@ -5,15 +5,15 @@ import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { FeatureCollection, LineString, Point } from "geojson";
 import type { Place, RouteOut } from "@/lib/api";
-import { PIN_HEX, ROUTE_COLORS } from "@/lib/format";
+import {
+  MAP_PALETTE, MAP_STYLE, type MapPalette, type PinColor, type ResolvedTheme,
+} from "@/lib/theme";
 
 // MapLibre parses map tiles in a background Web Worker. It looks for the worker file next to
 // its own code, but Next.js bundles that code elsewhere, so we serve the worker from /public
 // (copied there by `npm run copy-map-worker`, which runs automatically before dev/build).
 maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs");
 
-// Free OpenStreetMap vector tiles, no API key. Attribution is added by the style.
-const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 const BANGALORE: [number, number] = [77.5946, 12.9716];
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -25,6 +25,7 @@ type Props = {
   onSelectRoute: (id: number) => void;
   start: Place | null;
   end: Place | null;
+  theme: ResolvedTheme;
 };
 
 const lineOf = (r: RouteOut) => r.geometry as unknown as LineString;
@@ -33,65 +34,96 @@ function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
+/**
+ * Our route + pin layers. A style swap (day <-> night) removes them, so this runs on the
+ * first load AND after every swap, using the latest data and the new theme's colours.
+ */
+function addOverlay(map: maplibregl.Map, palette: MapPalette,
+                    lines: FeatureCollection, pins: FeatureCollection) {
+  if (map.getSource("routes")) return;
+  map.addSource("routes", { type: "geojson", data: lines });
+  map.addSource("pins", { type: "geojson", data: pins });
+
+  map.addLayer({
+    id: "routes-casing",
+    type: "line",
+    source: "routes",
+    layout: { "line-join": "round", "line-cap": "round", "line-sort-key": ["get", "sort"] },
+    paint: { "line-color": palette.casing, "line-width": ["case", ["get", "selected"], 10, 7] },
+  });
+  map.addLayer({
+    id: "routes-glow",               // HUD glow under the selected route only
+    type: "line",
+    source: "routes",
+    filter: ["==", ["get", "selected"], true],
+    layout: { "line-join": "round", "line-cap": "round" },
+    paint: {
+      "line-color": ["get", "color"],
+      "line-width": 16,
+      "line-blur": 10,
+      "line-opacity": palette.glowOpacity,
+    },
+  });
+  map.addLayer({
+    id: "routes-line",
+    type: "line",
+    source: "routes",
+    layout: { "line-join": "round", "line-cap": "round", "line-sort-key": ["get", "sort"] },
+    paint: {
+      "line-color": ["get", "color"],
+      "line-width": ["case", ["get", "selected"], 5, 3.5],
+      "line-opacity": ["case", ["get", "selected"], 1, 0.7],
+    },
+  });
+  map.addLayer({
+    id: "pins",
+    type: "circle",
+    source: "pins",
+    paint: {
+      "circle-radius": 4.5,
+      "circle-color": ["get", "color"],
+      "circle-stroke-color": palette.casing,
+      "circle-stroke-width": 1.5,
+      "circle-opacity": ["case", ["get", "is_open"], 1, 0.3],
+      "circle-stroke-opacity": ["case", ["get", "is_open"], 1, 0.3],
+    },
+  });
+}
+
 export default function RouteMap({
-  routes, fastestId, safestId, selectedId, onSelectRoute, start, end,
+  routes, fastestId, safestId, selectedId, onSelectRoute, start, end, theme,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const overlayReady = useRef(false);            // our sources/layers exist in the current style
+  const styleTheme = useRef<ResolvedTheme>(theme); // theme of the style currently loaded
+  const latest = useRef<{ lines: FeatureCollection; pins: FeatureCollection }>({
+    lines: EMPTY, pins: EMPTY,
+  });
   const onSelectRef = useRef(onSelectRoute);
 
   useEffect(() => {
     onSelectRef.current = onSelectRoute;
   }, [onSelectRoute]);
 
-  // 1. Create the map once, with empty route + pin layers.
+  // 1. Create the map once, in the theme current at mount.
   useEffect(() => {
     if (!containerRef.current) return;
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: STYLE_URL,
+      style: MAP_STYLE[styleTheme.current],
       center: BANGALORE,
       zoom: 11,
+      attributionControl: { compact: true },
     });
     map.addControl(new maplibregl.NavigationControl(), "top-right");
 
     map.on("load", () => {
-      map.addSource("routes", { type: "geojson", data: EMPTY });
-      map.addSource("pins", { type: "geojson", data: EMPTY });
+      addOverlay(map, MAP_PALETTE[styleTheme.current], latest.current.lines, latest.current.pins);
+      overlayReady.current = true;
 
-      map.addLayer({
-        id: "routes-casing",
-        type: "line",
-        source: "routes",
-        layout: { "line-join": "round", "line-cap": "round", "line-sort-key": ["get", "sort"] },
-        paint: { "line-color": "#ffffff", "line-width": ["case", ["get", "selected"], 11, 7] },
-      });
-      map.addLayer({
-        id: "routes-line",
-        type: "line",
-        source: "routes",
-        layout: { "line-join": "round", "line-cap": "round", "line-sort-key": ["get", "sort"] },
-        paint: {
-          "line-color": ["get", "color"],
-          "line-width": ["case", ["get", "selected"], 6, 4],
-          "line-opacity": ["case", ["get", "selected"], 1, 0.55],
-        },
-      });
-      map.addLayer({
-        id: "pins",
-        type: "circle",
-        source: "pins",
-        paint: {
-          "circle-radius": 5,
-          "circle-color": ["get", "color"],
-          "circle-stroke-color": "#ffffff",
-          "circle-stroke-width": 1.5,
-          "circle-opacity": ["case", ["get", "is_open"], 1, 0.3],
-          "circle-stroke-opacity": ["case", ["get", "is_open"], 1, 0.3],
-        },
-      });
-
+      // Layer-scoped listeners belong to the map, so they keep working after style swaps.
       map.on("click", "routes-line", (e) => {
         const id = e.features?.[0]?.properties?.id;
         if (typeof id === "number") onSelectRef.current(id);
@@ -100,14 +132,16 @@ export default function RouteMap({
         const f = e.features?.[0];
         if (!f || f.geometry.type !== "Point") return;
         const p = f.properties as Record<string, string | boolean>;
-        const status = p.is_open ? "Open when you pass" : "Closed when you pass";
-        const source = p.hours_source === "assumed" ? " (assumed hours)" : "";
+        const status = p.is_open
+          ? `<span class="rw-popup-open">Open when you pass</span>`
+          : `<span class="rw-popup-closed">Closed when you pass</span>`;
+        const assumed = p.hours_source === "assumed" ? " · assumed hours" : "";
         new maplibregl.Popup({ offset: 8 })
           .setLngLat(f.geometry.coordinates as [number, number])
           .setHTML(
-            `<strong>${escapeHtml(String(p.name || p.subtype || p.category))}</strong><br/>` +
-              `<span>${escapeHtml(String(p.category).replace("_", " "))}</span><br/>` +
-              `<span>${status}${source}</span>`,
+            `<div class="rw-popup-title">${escapeHtml(String(p.name || p.subtype || p.category))}</div>` +
+              `<div class="rw-popup-meta">${escapeHtml(String(p.category).replace("_", " "))}</div>` +
+              `<div class="rw-popup-meta">${status}${assumed}</div>`,
           )
           .addTo(map);
       });
@@ -125,13 +159,26 @@ export default function RouteMap({
     };
   }, []);
 
-  // 2. Redraw routes + pins whenever the result or the selected route changes.
+  // 2. Day <-> night: swap only the tile style. setStyle keeps the camera (centre, zoom,
+  //    bearing); our overlay is re-added on "style.load" with the latest data.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !loaded) return;
+    if (!map || !loaded || styleTheme.current === theme) return;
+    styleTheme.current = theme;
+    overlayReady.current = false;
+    map.setStyle(MAP_STYLE[theme], { diff: false });
+    map.once("style.load", () => {
+      if (styleTheme.current !== theme) return; // user toggled again before this loaded
+      addOverlay(map, MAP_PALETTE[theme], latest.current.lines, latest.current.pins);
+      overlayReady.current = true;
+    });
+  }, [theme, loaded]);
 
+  // 3. Route + pin data (recomputed when the result, selection or theme changes).
+  useEffect(() => {
+    const palette = MAP_PALETTE[theme];
     const colorOf = (id: number) =>
-      id === safestId ? ROUTE_COLORS.safest : id === fastestId ? ROUTE_COLORS.fastest : ROUTE_COLORS.other;
+      id === safestId ? palette.routeSafest : id === fastestId ? palette.routeFastest : palette.routeOther;
 
     const lines: FeatureCollection<LineString> = {
       type: "FeatureCollection",
@@ -159,17 +206,20 @@ export default function RouteMap({
           category: p.category,
           is_open: p.is_open,
           hours_source: p.hours_source,
-          color: PIN_HEX[p.color] ?? PIN_HEX.green,
+          color: palette.pins[p.color as PinColor] ?? palette.pins.green,
         },
         geometry: { type: "Point", coordinates: [p.lon, p.lat] },
       })),
     };
 
-    (map.getSource("routes") as maplibregl.GeoJSONSource).setData(lines);
-    (map.getSource("pins") as maplibregl.GeoJSONSource).setData(pins);
-  }, [loaded, routes, selectedId, fastestId, safestId]);
+    latest.current = { lines, pins };
+    const map = mapRef.current;
+    if (!map || !overlayReady.current) return; // the style.load handler will add them
+    (map.getSource("routes") as maplibregl.GeoJSONSource | undefined)?.setData(lines);
+    (map.getSource("pins") as maplibregl.GeoJSONSource | undefined)?.setData(pins);
+  }, [loaded, routes, selectedId, fastestId, safestId, theme]);
 
-  // 3. Zoom to fit whenever a new set of routes arrives.
+  // 4. Zoom to fit whenever a new set of routes arrives (not on theme changes).
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !loaded || routes.length === 0) return;
@@ -177,35 +227,60 @@ export default function RouteMap({
     for (const r of routes) {
       for (const c of lineOf(r).coordinates) bounds.extend(c as [number, number]);
     }
-    map.fitBounds(bounds, { padding: 60, duration: 800 });
+    map.fitBounds(bounds, { padding: 70, duration: 800 });
   }, [loaded, routes]);
 
-  // 4. Start (dark) and destination (red) markers.
+  // 5. Start and destination markers, coloured for the theme.
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+    const palette = MAP_PALETTE[theme];
     const markers: maplibregl.Marker[] = [];
-    if (start) markers.push(new maplibregl.Marker({ color: "#0f172a" }).setLngLat([start.lon, start.lat]).addTo(map));
-    if (end) markers.push(new maplibregl.Marker({ color: "#dc2626" }).setLngLat([end.lon, end.lat]).addTo(map));
+    if (start) {
+      markers.push(new maplibregl.Marker({ color: palette.startMarker })
+        .setLngLat([start.lon, start.lat]).addTo(map));
+    }
+    if (end) {
+      markers.push(new maplibregl.Marker({ color: palette.endMarker })
+        .setLngLat([end.lon, end.lat]).addTo(map));
+    }
     return () => markers.forEach((m) => m.remove());
-  }, [start, end]);
+  }, [start, end, theme]);
+
+  const palette = MAP_PALETTE[theme];
+  const legend: [PinColor, string][] = [
+    ["red", "Medical"],
+    ["blue", "CCTV"],
+    ["yellow", "Fuel / charging"],
+    ["green", "Open places"],
+  ];
 
   return (
     <div className="relative h-full w-full">
       <div ref={containerRef} className="h-full w-full" />
-      <div className="absolute bottom-8 left-3 rounded-lg bg-white/90 px-3 py-2 text-xs text-slate-700 shadow">
-        {[
-          ["red", "Medical"],
-          ["blue", "CCTV"],
-          ["yellow", "Fuel / charging"],
-          ["green", "Open places"],
-        ].map(([color, label]) => (
-          <div key={color} className="flex items-center gap-2">
-            <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: PIN_HEX[color] }} />
-            {label}
+
+      <div className="absolute bottom-8 left-3 rounded-lg border border-line bg-surface p-3 shadow-lg">
+        <div className="hud-label mb-2">Route</div>
+        <div className="space-y-1 font-mono text-[11px] text-muted">
+          <div className="flex items-center gap-2">
+            <span className="h-[3px] w-5 rounded-full" style={{ background: palette.routeSafest }} />
+            Safest
           </div>
-        ))}
-        <div className="mt-1 text-slate-400">Faded = closed when you pass</div>
+          <div className="flex items-center gap-2">
+            <span className="h-[3px] w-5 rounded-full" style={{ background: palette.routeFastest }} />
+            Fastest
+          </div>
+        </div>
+        <div className="hud-label mb-2 mt-3">Along the route</div>
+        <div className="space-y-1 font-mono text-[11px] text-muted">
+          {legend.map(([color, label]) => (
+            <div key={color} className="flex items-center gap-2">
+              <span className="inline-block h-2 w-2 rounded-full" style={{ background: palette.pins[color] }} />
+              {label}
+            </div>
+          ))}
+        </div>
+        <div className="mt-2 font-mono text-[10px] text-faint">Faded = closed when you pass</div>
       </div>
     </div>
   );

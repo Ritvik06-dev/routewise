@@ -18,11 +18,12 @@ export default function PersonaChips({ personas, selected, onSelect }: Props) {
             key={p.id}
             type="button"
             title={p.description}
+            aria-pressed={active}
             onClick={() => onSelect(active ? null : p.id)}
-            className={`rounded-full border px-3 py-1.5 text-sm transition ${
+            className={`rounded-md border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] transition ${
               active
-                ? "border-emerald-600 bg-emerald-600 text-white"
-                : "border-slate-300 bg-white text-slate-700 hover:border-emerald-500"
+                ? "border-accent bg-accent/10 text-accent"
+                : "border-line text-muted hover:border-line-strong hover:text-fg"
             }`}
           >
             {p.label}

@@ -118,9 +118,12 @@ routewise/
         ├── app/page.tsx        # the whole UI: prompt, persona chips, search, cards, map
         ├── lib/api-types.ts    # GENERATED: npm run gen:api (backend must be running)
         ├── lib/api.ts          # typed fetch client + error messages
-        ├── lib/format.ts       # labels, colours, number formatting
-        └── components/         # PlaceSearch, PersonaChips, IntentSummary, RouteMap,
-                                #   RouteCard + FactorBars (TODO(Ritvik))
+        ├── lib/format.ts       # labels and number formatting
+        ├── lib/theme.ts        # Tactical HUD: day/night map styles + palettes, no-flash boot script
+        ├── lib/useMapTheme.ts  # Auto (06:00-18:30 day) / Day / Night, sets <html data-theme>
+        ├── app/globals.css     # design tokens (CSS vars -> Tailwind: bg-surface, text-accent, readout...)
+        └── components/         # PlaceSearch, PersonaChips, IntentSummary, RouteMap (theme-aware,
+                                #   swaps tile style in place), ThemeToggle, RouteCard, FactorBars
 ```
 
 ## Data model (PostGIS, SRID 4326)

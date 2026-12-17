@@ -295,6 +295,8 @@ export interface components {
         RouteOut: {
             /** Id */
             id: number;
+            /** Origin */
+            origin: string;
             /** Distance M */
             distance_m: number;
             /** Minutes */

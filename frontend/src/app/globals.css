@@ -1,26 +1,170 @@
 @import "tailwindcss";
 
-:root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+/* =========================================================================
+   RouteWise - Tactical / Stealth HUD design tokens
+   Night is the default. <html data-theme="day|night"> is set before paint by the
+   boot script (src/lib/theme.ts) and kept in sync by useMapTheme. Without JavaScript,
+   prefers-color-scheme decides. Map paint colours mirror these in src/lib/theme.ts.
+   ========================================================================= */
+
+:root,
+[data-theme="night"] {
+  --bg: #0a0b0e;
+  --surface: #0f1115;            /* panels, cards, sheets */
+  --surface-2: #161a21;          /* inputs, stat cells, bar tracks */
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.22);
+  --fg: #e7ecf3;
+  --muted: #8e97a6;
+  --faint: #5b6473;
+  --accent: #00f0ff;             /* active route, selection, primary action */
+  --on-accent: #0f1115;
+  --good: #b8ff00;               /* high scores */
+  --warn: #ffb800;               /* alerts, detours, low-data flags */
+  --danger: #ff4d5e;
+  --glow: 0 0 0 1px rgba(0, 240, 255, 0.55), 0 0 28px -6px rgba(0, 240, 255, 0.45);
+  color-scheme: dark;
 }
 
+[data-theme="day"] {
+  --bg: #f4f6f9;
+  --surface: #ffffff;            /* solid, not glass: readable in sunlight */
+  --surface-2: #eef1f5;
+  --line: rgba(15, 17, 21, 0.12);
+  --line-strong: rgba(15, 17, 21, 0.26);
+  --fg: #0f1115;
+  --muted: #4a5463;
+  --faint: #7d8796;
+  --accent: #007a87;
+  --on-accent: #ffffff;
+  --good: #3f7d0e;
+  --warn: #d97706;
+  --danger: #c81e2e;
+  --glow: 0 0 0 1px rgba(0, 122, 135, 0.6), 0 6px 18px -8px rgba(0, 122, 135, 0.45);
+  color-scheme: light;
+}
+
+/* No-JavaScript fallback: follow the OS setting */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-2: #eef1f5;
+    --line: rgba(15, 17, 21, 0.12);
+    --line-strong: rgba(15, 17, 21, 0.26);
+    --fg: #0f1115;
+    --muted: #4a5463;
+    --faint: #7d8796;
+    --accent: #007a87;
+    --on-accent: #ffffff;
+    --good: #3f7d0e;
+    --warn: #d97706;
+    --danger: #c81e2e;
+    --glow: 0 0 0 1px rgba(0, 122, 135, 0.6), 0 6px 18px -8px rgba(0, 122, 135, 0.45);
+    color-scheme: light;
+  }
+}
+
+/* Tokens as Tailwind utilities: bg-surface, text-muted, border-line, text-accent, shadow-glow ... */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --shadow-glow: var(--glow);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", monospace;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* MapLibre popups: match the app's font */
-.maplibregl-popup-content {
-  font-family: var(--font-geist-sans), Arial, sans-serif;
-  font-size: 12px;
-  line-height: 1.4;
+/* Small uppercase mono caption used for section labels and readout units */
+@utility hud-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--faint);
 }
+
+/* Numeric readouts: monospace + fixed-width digits so values don't jitter */
+@utility readout {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thin scrollbar for the side panel */
+@utility hud-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* ---------- MapLibre controls and popups, themed ---------- */
+.maplibregl-ctrl-group {
+  background: var(--surface) !important;
+  border: 1px solid var(--line);
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--line) !important;
+}
+.maplibregl-ctrl-group button:hover {
+  background-color: var(--surface-2) !important;
+}
+[data-theme="night"] .maplibregl-ctrl-icon {
+  filter: invert(1) hue-rotate(180deg) brightness(1.4);
+}
+.maplibregl-ctrl-attrib {
+  background: var(--surface) !important;
+  color: var(--muted);
+  font-size: 10px;
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--muted) !important;
+}
+.maplibregl-popup-content {
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.45;
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.5);
+}
+.maplibregl-popup-close-button {
+  color: var(--muted);
+  padding: 0 6px;
+}
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--surface); }
+.maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: var(--surface); }
+.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--surface); }
+.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--surface); }
+.rw-popup-title { font-weight: 600; }
+.rw-popup-meta {
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.rw-popup-open { color: var(--good); }
+.rw-popup-closed { color: var(--warn); }

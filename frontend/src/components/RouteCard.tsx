@@ -1,5 +1,5 @@
 import type { RouteOut } from "@/lib/api";
-import { formatKm, formatMeters, formatMinutes } from "@/lib/format";
+import { formatMeters } from "@/lib/format";
 import FactorBars from "./FactorBars";
 
 export type RouteLabel = "Safest" | "Fastest" | "Fastest & Safest" | "Alternative";
@@ -12,21 +12,15 @@ type Props = {
   onSelect: () => void;
 };
 
-/** Score bands: >= 70 good, 50-69 okay, < 50 poor. */
+/** Score bands: >= 70 good, 50-69 caution, < 50 poor. */
 function scoreColor(score: number): string {
-  if (score >= 70) return "text-emerald-600";
-  if (score >= 50) return "text-amber-500";
-  return "text-red-600";
+  if (score >= 70) return "text-good";
+  if (score >= 50) return "text-warn";
+  return "text-danger";
 }
 
-const BADGE_STYLE: Record<RouteLabel, string> = {
-  "Safest": "bg-emerald-100 text-emerald-800",
-  "Fastest & Safest": "bg-emerald-100 text-emerald-800",
-  "Fastest": "bg-slate-100 text-slate-700",
-  "Alternative": "bg-slate-100 text-slate-500",
-};
-
 export default function RouteCard({ route, label, selected, extraMinutes, onSelect }: Props) {
+  const isSafe = label === "Safest" || label === "Fastest & Safest";
   // stats arrive as `unknown` from the API types, so convert them to numbers
   const openPlaces = Number(route.stats.open_places ?? 0);
   const longestGap = Number(route.stats.longest_gap_m ?? 0);
@@ -36,45 +30,57 @@ export default function RouteCard({ route, label, selected, extraMinutes, onSele
     <button
       type="button"
       onClick={onSelect}
-      className={`w-full rounded-xl border bg-white p-4 text-left transition hover:shadow-md ${
-        selected ? "border-emerald-500 ring-2 ring-emerald-500" : "border-slate-200"
+      aria-pressed={selected}
+      className={`w-full rounded-[10px] border bg-surface p-4 text-left transition ${
+        selected ? "border-accent shadow-glow" : "border-line hover:border-line-strong"
       }`}
     >
-      {/* 1. label badge */}
-      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${BADGE_STYLE[label]}`}>
-        {label}
-      </span>
-
-      {/* 2. score + confidence */}
-      <div className="mt-2 flex items-baseline gap-2">
-        <span className={`text-3xl font-bold ${scoreColor(route.score)}`}>
-          {Math.round(route.score)}
+      {/* header: role + how it was found */}
+      <div className="flex items-center justify-between">
+        <span className={`font-mono text-[11px] font-semibold uppercase tracking-[0.16em] ${isSafe ? "text-accent" : "text-muted"}`}>
+          {isSafe ? "◆" : "▸"} {label}
         </span>
-        <span className="text-sm text-slate-400">/100</span>
-        <span
-          className="ml-auto text-xs text-slate-500"
-          title="How much of this score comes from real data rather than assumptions"
-        >
-          confidence {Math.round(route.confidence)}%
-        </span>
+        {route.origin === "safety_search" && <span className="hud-label">via safety search</span>}
       </div>
 
-      {/* 3. time and distance */}
-      <div className="mt-1 text-sm text-slate-600">
-        {formatMinutes(route.minutes)} · {formatKm(route.distance_m)}
+      {/* main readout: score | time + distance */}
+      <div className="mt-3 flex items-end justify-between">
+        <div className="flex items-baseline gap-1">
+          <span className={`readout text-5xl font-semibold leading-none ${scoreColor(route.score)}`}>
+            {Math.round(route.score)}
+          </span>
+          <span className="readout text-sm text-faint">/100</span>
+        </div>
+        <div className="text-right">
+          <div className="readout text-xl leading-none text-fg">
+            {Math.round(route.minutes)}
+            <span className="ml-1 text-[11px] text-muted">MIN</span>
+          </div>
+          <div className="readout mt-1 text-xs text-muted">{(route.distance_m / 1000).toFixed(1)} KM</div>
+        </div>
+      </div>
+
+      {/* confidence meter + detour */}
+      <div className="mt-3 flex items-center gap-2">
+        <span className="hud-label">Conf</span>
+        <div className="h-1 flex-1 rounded-sm bg-surface-2" title="How much of this score comes from real data rather than assumptions">
+          <div className="h-1 rounded-sm bg-muted" style={{ width: `${Math.round(route.confidence)}%` }} />
+        </div>
+        <span className="readout text-[11px] text-muted">{Math.round(route.confidence)}%</span>
         {extraMinutes !== undefined && extraMinutes > 0 && (
-          <span className="ml-2 text-amber-600">+{Math.round(extraMinutes)} min vs fastest</span>
+          <span className="readout ml-2 rounded-sm border border-warn/40 bg-warn/10 px-1.5 py-0.5 text-[10px] uppercase text-warn">
+            +{Math.round(extraMinutes)} min
+          </span>
         )}
       </div>
 
-      {/* 4. key stats */}
-      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-        <Stat value={String(openPlaces)} label="open places" />
-        <Stat value={formatMeters(longestGap)} label="longest empty stretch" />
-        <Stat value={String(cameras)} label="CCTV cameras" />
+      {/* key stats */}
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        <Stat value={String(openPlaces)} label="Open places" />
+        <Stat value={formatMeters(longestGap)} label="Max dark gap" />
+        <Stat value={String(cameras)} label="CCTV" />
       </div>
 
-      {/* 5. breakdown */}
       <FactorBars factors={route.factors} />
     </button>
   );
@@ -82,9 +88,9 @@ export default function RouteCard({ route, label, selected, extraMinutes, onSele
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <div className="rounded-lg bg-slate-50 px-2 py-1.5">
-      <div className="text-sm font-semibold text-slate-800">{value}</div>
-      <div className="text-[10px] leading-tight text-slate-500">{label}</div>
+    <div className="rounded-md border border-line bg-surface-2 px-2 py-2">
+      <div className="readout text-base font-semibold text-fg">{value}</div>
+      <div className="hud-label mt-0.5 text-[9px]">{label}</div>
     </div>
   );
 }
