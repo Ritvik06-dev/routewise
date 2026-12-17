@@ -73,6 +73,20 @@ export default function RouteCard({ route, label, selected, extraMinutes, mode, 
             <span className="ml-1 text-[11px] text-muted">MIN</span>
           </div>
           <div className="readout mt-1 text-xs text-muted">{(route.distance_m / 1000).toFixed(1)} KM</div>
+          {/* Phase 6.8: where the time comes from */}
+          {route.timing === "traffic" ? (
+            <div className="hud-label mt-1 text-[9px] text-good" title="Travel time from TomTom's live and typical traffic for this route">
+              ● traffic
+            </div>
+          ) : route.timing === "traffic_area" ? (
+            <div className="hud-label mt-1 text-[9px] text-good" title="TomTom couldn't time this exact route, so we used its traffic pace between the same two points">
+              ◐ traffic ≈
+            </div>
+          ) : (
+            <div className="hud-label mt-1 text-[9px]" title="No traffic data: estimated with a time-of-day factor">
+              ○ estimated
+            </div>
+          )}
         </div>
       </div>
 

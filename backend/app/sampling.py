@@ -15,13 +15,18 @@ class SamplePoint:
 
 def slowdown_factor(depature: datetime) -> float:
     """GraphHopper assumes empty roads; Bangalore doesn't have those.
-    ASSUMPTION - tune later and document in the README."""
+
+    Since Phase 6.8 this is only the FALLBACK: car routes normally get a per-route slowdown
+    from TomTom traffic (app/traffic.py). This is used when TomTom gives nothing (no key,
+    free quota used up, timeout) and the card then says "estimated".
+    ASSUMPTION - document in the README. Night value calibrated from TomTom (x2.2-2.4,
+    Dec 2026); peak/daytime are estimates - re-check with scripts/try_traffic.py."""
     h = depature.hour
     if h>=22 or h<6:
-        return 1.2
+        return 2.0      # night: TomTom measured x2.2-2.4 (Dec 2026)
     if 8<=h<11 or 17<=h<21:
-        return 1.5
-    return 1.3
+        return 3.0      # peak hours (estimate)
+    return 2.5          # daytime off-peak (estimate)
 
 def sample_route(coords: list[tuple[float, float]], duration_s: float,
                  departure: datetime, step_m: float = STEP_M,

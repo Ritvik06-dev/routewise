@@ -98,6 +98,10 @@ def test_compare_returns_fastest_and_safest(monkeypatch):
     assert route["geometry"]["type"] == "LineString"
     assert {p["color"] for p in route["pins"]} <= {"red", "blue", "yellow", "green"}
     assert route["factors"] and 0 <= route["score"] <= 100
+    # Phase 6.7: the student preset asks for food -> one stop plan with real options
+    assert [plan["category"] for plan in route["stops"]] == ["food"]
+    best = route["stops"][0]["options"][0]
+    assert best["category"] == "food" and best["eta"] and best["name"].startswith("Place")
 
 
 def test_compare_unknown_persona_is_422(monkeypatch):

@@ -15,6 +15,8 @@ export type CompareResponse = Schemas["CompareResponse"];
 export type RouteOut = Schemas["RouteOut"];
 export type PinOut = Schemas["PinOut"];
 export type FactorOut = Schemas["FactorOut"];
+export type StopPlan = Schemas["StopPlanOut"];
+export type StopOption = Schemas["StopOptionOut"];
 
 /** The area RouteWise covers (same box as the backend's OSM extract). */
 export const BANGALORE_BOUNDS = { west: 77.4, south: 12.8, east: 77.85, north: 13.15 };

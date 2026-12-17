@@ -4,6 +4,7 @@ Run (from the repo root, venv active):
     uvicorn app.api:app --reload --app-dir backend
 Interactive docs:  http://localhost:8000/docs
 """
+import logging
 import os
 import re
 import threading
@@ -23,6 +24,12 @@ from app.intent import (PERSONA_PRESETS, LLMClient, OllamaClient, ParsedIntent, 
                         departure_for, intent_to_profile, parse_intent)
 from app.routing import GRAPHHOPPER_URL
 from app.scoring import ScoringProfile
+from app.stops import plan_stops
+from app.traffic import api_key as traffic_api_key
+
+# show routewise.* INFO/WARNING lines (e.g. TomTom answers) in the uvicorn terminal
+logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s - %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)   # httpx logs full URLs = our API keys
 
 WEST, SOUTH, EAST, NORTH = 77.40, 12.80, 77.85, 13.15      # our Bangalore extract
 CITY_CENTRE = (77.5946, 12.9716)                            # (lon, lat) MG Road area
@@ -154,17 +161,38 @@ class PinOut(BaseModel):
     along_m: float
 
 
+class StopOptionOut(BaseModel):
+    osm_id: int
+    category: str
+    subtype: str | None
+    name: str | None
+    lat: float
+    lon: float
+    along_m: float                     # how far into the trip
+    dist_m: float                      # how far off the route
+    eta: datetime                      # when you get there
+    open_until: datetime | None        # None = 24/7
+    hours_source: str                  # "osm" (real hours) | "assumed" (our guess)
+
+
+class StopPlanOut(BaseModel):
+    category: str
+    options: list[StopOptionOut]       # best first; empty = nothing open on this route
+
+
 class RouteOut(BaseModel):
     id: int
     origin: str                        # "default" | "safety_search" (found by our biased search)
     distance_m: float
-    minutes: float                     # with the city slowdown factor
+    minutes: float                     # with traffic (TomTom) or the city slowdown factor
+    timing: str = "estimated"          # "traffic" | "traffic_area" (TomTom) | "estimated"
     score: float
     confidence: float
     factors: list[FactorOut]
     stats: dict
     geometry: dict                     # GeoJSON LineString
     pins: list[PinOut]
+    stops: list[StopPlanOut] = []      # Phase 6.7: places to stop at for the essentials
 
 
 class CompareResponse(BaseModel):
@@ -187,7 +215,19 @@ def _profile_out(profile: ScoringProfile) -> ProfileOut:
                       essentials=list(profile.essentials))
 
 
-def _route_out(i: int, r: ScoredRoute) -> RouteOut:
+def _stops_out(r: ScoredRoute, essentials: list[str]) -> list[StopPlanOut]:
+    plans = plan_stops(r.pois, r.samples, essentials, r.route.distance_m)
+    return [StopPlanOut(category=plan.category, options=[
+                StopOptionOut(osm_id=o.poi.osm_id, category=o.poi.category, subtype=o.poi.subtype,
+                              name=o.poi.name, lat=round(o.poi.lat, 6), lon=round(o.poi.lon, 6),
+                              along_m=round(o.poi.along_m), dist_m=round(o.poi.dist_m),
+                              eta=o.eta.replace(second=0, microsecond=0),
+                              open_until=o.open_until, hours_source=o.poi.hours_source)
+                for o in plan.options])
+            for plan in plans]
+
+
+def _route_out(i: int, r: ScoredRoute, essentials: list[str] | None = None) -> RouteOut:
     pins = [PinOut(lat=round(p.lat, 6), lon=round(p.lon, 6), category=p.category, subtype=p.subtype, name=p.name,
                    is_open=p.is_open, hours_source=p.hours_source,
                    color=PIN_COLOR.get(p.category, DEFAULT_PIN_COLOR), along_m=round(p.along_m))
@@ -197,6 +237,7 @@ def _route_out(i: int, r: ScoredRoute) -> RouteOut:
         origin=r.route.origin,
         distance_m=round(r.route.distance_m),
         minutes=round(travel_minutes(r), 1),
+        timing=r.timing,
         score=r.score.total,
         confidence=r.score.confidence,
         factors=[FactorOut(name=f.name, score=round(f.score, 3), weight=round(f.weight, 3),
@@ -208,6 +249,7 @@ def _route_out(i: int, r: ScoredRoute) -> RouteOut:
         geometry={"type": "LineString",
                   "coordinates": [[round(x, 6), round(y, 6)] for x, y in r.route.coordinates]},
         pins=pins,
+        stops=_stops_out(r, essentials or []),
     )
 
 
@@ -228,6 +270,7 @@ def health():
         status["graphhopper"] = httpx.get(f"{GRAPHHOPPER_URL}/info", timeout=2).is_success
     except httpx.HTTPError:
         pass
+    status["traffic_key"] = traffic_api_key() is not None    # Phase 6.8 (never the key itself)
     status["ok"] = status["db"] and status["graphhopper"]
     return status
 
@@ -323,7 +366,7 @@ def compare(req: CompareRequest, conn=Depends(get_db)):
         raise HTTPException(404, "No route found between these points")
 
     fastest, safest = choose_routes(results)
-    routes = [_route_out(i, r) for i, r in enumerate(results)]
+    routes = [_route_out(i, r, profile.essentials) for i, r in enumerate(results)]
     return CompareResponse(
         fastest_id=results.index(fastest), safest_id=results.index(safest),
         same_route=fastest is safest,

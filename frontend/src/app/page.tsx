@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   compareRoutes, errorMessage, getPersonas, parseIntent,
   type CompareResponse, type ParseResponse, type PersonaOut, type Place,
@@ -9,10 +9,13 @@ import {
 import { formatDeparture, formatMinutes, MODE_TAGS } from "@/lib/format";
 import { useBottomSheet } from "@/lib/useBottomSheet";
 import { useMapTheme } from "@/lib/useMapTheme";
+import { chosenStops, STOP_META, stopName, type StopChoice } from "@/lib/stops";
 import IntentSummary from "@/components/IntentSummary";
 import PersonaChips from "@/components/PersonaChips";
 import PlaceSearch from "@/components/PlaceSearch";
+import NavigateButton from "@/components/NavigateButton";
 import RouteCard, { type RouteLabel } from "@/components/RouteCard";
+import StopsPanel from "@/components/StopsPanel";
 import ThemeToggle from "@/components/ThemeToggle";
 
 // MapLibre needs the browser (window, WebGL), so the map is never rendered on the server.
@@ -29,6 +32,8 @@ const STATUS_TEXT: Record<Status, string> = {
   routing: "Scoring routes",
 };
 
+const NO_CHOICE: StopChoice = {}; // stable default, so memoised stops don't rebuild every render
+
 export default function Home() {
   const { mode, theme, setMode } = useMapTheme();
   const sheet = useBottomSheet("half");
@@ -42,6 +47,8 @@ export default function Home() {
   const [parsedFor, setParsedFor] = useState("");
   const [result, setResult] = useState<CompareResponse | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  // Phase 6.7: per route, which option is chosen for each stop (-1 = removed)
+  const [stopChoices, setStopChoices] = useState<Record<number, StopChoice>>({});
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -76,6 +83,7 @@ export default function Home() {
         persona: intent ? null : persona,
       });
       setResult(res);
+      setStopChoices({});
       setSelectedId(res.safest_id);
       sheet.setSnap("half");
     } catch (e) {
@@ -99,6 +107,19 @@ export default function Home() {
   ) ?? [];
   const busy = status !== "idle";
   const safest = result ? routeById(result.safest_id) : undefined;
+  const selected = selectedId !== null ? routeById(selectedId) : undefined;
+  const selectedLabel: string = cards.find((c) => c.id === selectedId)?.label ?? "Alternative";
+  const shown = selected ?? safest;
+
+  // planned stops of the selected route, for the map, the panel and Google Maps
+  const stopChoice = (selected && stopChoices[selected.id]) || NO_CHOICE;
+  const stops = useMemo(() => (selected ? chosenStops(selected, stopChoice) : []),
+    [selected, stopChoice]);
+  const mapStops = useMemo(() => stops.map((s) => ({
+    lat: s.option.lat, lon: s.option.lon, number: s.number,
+    icon: STOP_META[s.category]?.icon ?? "•", title: stopName(s.option),
+  })), [stops]);
+  const handoffStops = useMemo(() => stops.map((s) => s.option), [stops]);
 
   // bring the result cards into view (in the sidebar, or in the mobile sheet)
   useEffect(() => {
@@ -135,20 +156,28 @@ export default function Home() {
           </header>
 
           {/* phone-only summary, visible even when the sheet is collapsed */}
-          {result && safest && (
+          {result && shown && (
             <div className="flex items-center justify-between border-b border-line px-5 py-2 md:hidden">
               <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
-                ◆ {result.same_route ? "Fastest & safest" : "Safest"}
+                {/* shows whichever route is selected on the map, so "Go" matches it */}
+                {selectedLabel === "Fastest" || selectedLabel === "Alternative" ? "▸" : "◆"} {selectedLabel}
                 <span className="ml-2" title={MODE_TAGS[result.travel_mode]?.label}>
                   {MODE_TAGS[result.travel_mode]?.icon}
                 </span>
               </span>
-              <span className="readout text-sm text-fg">
-                {Math.round(safest.score)}<span className="text-faint">/100</span>
+              <span className="readout flex items-center text-xs text-fg sm:text-sm">
+                {Math.round(shown.score)}<span className="text-faint">/100</span>
                 <span className="mx-2 text-faint">·</span>
-                {formatMinutes(safest.minutes)}
+                {formatMinutes(shown.minutes)}
                 <span className="mx-2 text-faint">·</span>
-                {(safest.distance_m / 1000).toFixed(1)} km
+                {(shown.distance_m / 1000).toFixed(1)} km
+                <NavigateButton
+                  route={shown}
+                  label={selectedLabel}
+                  mode={result.travel_mode}
+                  stops={handoffStops}
+                  compact
+                />
               </span>
             </div>
           )}
@@ -239,17 +268,34 @@ export default function Home() {
               {cards.map(({ id, label, extra }) => {
                 const route = routeById(id);
                 return route ? (
-                  <RouteCard
-                    key={label}
-                    route={route}
-                    label={label}
-                    extraMinutes={extra}
-                    mode={result.travel_mode}
-                    selected={selectedId === id}
-                    onSelect={() => setSelectedId(id)}
-                  />
+                  <div key={label} className="space-y-3">
+                    <RouteCard
+                      route={route}
+                      label={label}
+                      extraMinutes={extra}
+                      mode={result.travel_mode}
+                      selected={selectedId === id}
+                      onSelect={() => setSelectedId(id)}
+                    />
+                    {/* stops belong to the selected route, so they sit right under its card */}
+                    {selectedId === id && (
+                      <StopsPanel
+                        route={route}
+                        choice={stopChoice}
+                        onChange={(choice) => setStopChoices((all) => ({ ...all, [id]: choice }))}
+                      />
+                    )}
+                  </div>
                 ) : null;
               })}
+              {selected && (
+                <NavigateButton
+                  route={selected}
+                  label={selectedLabel}
+                  mode={result.travel_mode}
+                  stops={handoffStops}
+                />
+              )}
               {others.length > 0 && (
                 <div>
                   <div className="hud-label mb-2">Other options</div>
@@ -286,6 +332,7 @@ export default function Home() {
           start={start}
           end={end}
           theme={theme}
+          stops={mapStops}
         />
         <div className="absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] z-10">
           <ThemeToggle mode={mode} theme={theme} onChange={setMode} />

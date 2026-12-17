@@ -97,6 +97,8 @@ routewise/
 │   │   ├── scoring.py          # score_route(); formula functions are TODO(Ritvik)
 │   │   ├── engine.py           # candidate_routes() + evaluate_trip(); choose_routes() fastest vs safest
 │   │   ├── safety_routing.py   # Phase 7: GraphHopper custom model that discourages minor lanes
+│   │   ├── stops.py            # Phase 6.7: best open fuel/food/ATM... stop per essential (stop_cost by Ritvik)
+│   │   ├── traffic.py          # Phase 6.8: TomTom traffic time for OUR route -> per-route slowdown
 │   │   ├── api.py              # FastAPI: /health /personas /parse-intent /geocode /routes/compare
 │   │   ├── intent.py           # text -> ParsedIntent (Ollama, schema JSON) -> ScoringProfile
 │   │   └── evaluation.py       # grade_case(), set_f1() (TODO(Ritvik)) for the parser eval
@@ -123,6 +125,10 @@ routewise/
         ├── lib/useMapTheme.ts  # Auto (06:00-18:30 day) / Day / Night, sets <html data-theme>
         ├── lib/useBottomSheet.ts # phone layout: draggable sheet (peek / half / full)
         ├── app/manifest.ts     # PWA manifest; icons in public/icons, app/apple-icon.png
+        ├── lib/handoff.ts      # Phase 6.6/6.7: Google Maps URL: stops + checkpoints along our route
+        ├── lib/stops.ts        # Phase 6.7: chosen stops (swap / remove), labels, "open till"
+        ├── components/StopsPanel.tsx
+        ├── components/NavigateButton.tsx
         ├── app/globals.css     # design tokens (CSS vars -> Tailwind: bg-surface, text-accent, readout...)
         └── components/         # PlaceSearch, PersonaChips, IntentSummary, RouteMap (theme-aware,
                                 #   swaps tile style in place), ThemeToggle, RouteCard, FactorBars
@@ -173,7 +179,11 @@ routewise/
       `/personas`, `/geocode` via Geoapify, cached)
 - [x] **Phase 6** — frontend: Next.js + TypeScript + MapLibre (OpenFreeMap tiles),
       types generated with `openapi-typescript`, persona chips, comparison cards, colored pins
-- [x] **Phase 7** — (done: foot/bike profiles, road-class custom model; not done: dark-zone areas, essential stops) safety-biased routing via GraphHopper custom models (dark-zone areas,
+- [x] **Phase 6.5** — mobile bottom sheet, use-my-location, PWA manifest + icons
+- [x] **Phase 6.6** — hand off the selected route to Google Maps (waypoints along our route)
+- [x] **Phase 6.7** — planned stops: best open place per essential, swap/remove, sent to Google
+- [x] **Phase 6.8** — TomTom traffic times (exact route, else area pace); sampling.py factors are the fallback
+- [x] **Phase 7** — (done: foot/bike profiles, road-class custom model; not done: dark-zone areas; essential stops done in Phase 6.7) safety-biased routing via GraphHopper custom models (dark-zone areas,
       main-road preference, max detour) + foot/bike profiles
 - [ ] **Phase 8** — deploy (Vercel + VM; hosted LLM or preset mode for the demo), README,
       demo video

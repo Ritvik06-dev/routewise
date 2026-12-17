@@ -26,6 +26,7 @@ type Props = {
   start: Place | null;
   end: Place | null;
   theme: ResolvedTheme;
+  stops?: { lat: number; lon: number; number: number; icon: string; title: string }[];
 };
 
 const lineOf = (r: RouteOut) => r.geometry as unknown as LineString;
@@ -91,7 +92,7 @@ function addOverlay(map: maplibregl.Map, palette: MapPalette,
 }
 
 export default function RouteMap({
-  routes, fastestId, safestId, selectedId, onSelectRoute, start, end, theme,
+  routes, fastestId, safestId, selectedId, onSelectRoute, start, end, theme, stops = [],
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -255,6 +256,21 @@ export default function RouteMap({
     }
     return () => markers.forEach((m) => m.remove());
   }, [start, end, theme]);
+
+  // 6. Planned stops (Phase 6.7): numbered badges with the category icon.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const markers = stops.map((s) => {
+      const el = document.createElement("div");
+      el.className = "rw-stop";
+      el.title = `${s.number}. ${s.title}`;
+      el.innerHTML = `<span class="rw-stop-n">${s.number}</span><span aria-hidden>${s.icon}</span>`;
+      return new maplibregl.Marker({ element: el, anchor: "bottom" })
+        .setLngLat([s.lon, s.lat]).addTo(map);
+    });
+    return () => markers.forEach((m) => m.remove());
+  }, [stops]);
 
   const palette = MAP_PALETTE[theme];
   const legend: [PinColor, string][] = [

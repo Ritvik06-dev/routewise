@@ -24,6 +24,7 @@ class NearbyPOI:
     dist_m: float         # distance from the route
     is_open: bool         # open at the moment we pass it?
     hours_source: str     # 'osm' | 'assumed' | 'always'
+    opening_hours: str | None = None   # raw OSM text, for "open till ..." (Phase 6.7)
 
 
 @dataclass
@@ -87,7 +88,7 @@ def find_pois_along(conn: psycopg.Connection, samples: list[SamplePoint],
         sample = samples[idx]
         open_now, source = is_open(category, subtype, hours, sample.eta)
         pois.append(NearbyPOI(osm_id, category, subtype, name, lon, lat,
-                              idx, sample.dist_m, dist_m, open_now, source))
+                              idx, sample.dist_m, dist_m, open_now, source, hours))
     pois.sort(key=lambda p: p.along_m)
     return pois
 

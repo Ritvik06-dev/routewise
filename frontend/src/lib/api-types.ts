@@ -306,6 +306,11 @@ export interface components {
             distance_m: number;
             /** Minutes */
             minutes: number;
+            /**
+             * Timing
+             * @default estimated
+             */
+            timing: string;
             /** Score */
             score: number;
             /** Confidence */
@@ -322,6 +327,46 @@ export interface components {
             };
             /** Pins */
             pins: components["schemas"]["PinOut"][];
+            /**
+             * Stops
+             * @default []
+             */
+            stops: components["schemas"]["StopPlanOut"][];
+        };
+        /** StopOptionOut */
+        StopOptionOut: {
+            /** Osm Id */
+            osm_id: number;
+            /** Category */
+            category: string;
+            /** Subtype */
+            subtype: string | null;
+            /** Name */
+            name: string | null;
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /** Along M */
+            along_m: number;
+            /** Dist M */
+            dist_m: number;
+            /**
+             * Eta
+             * Format: date-time
+             */
+            eta: string;
+            /** Open Until */
+            open_until: string | null;
+            /** Hours Source */
+            hours_source: string;
+        };
+        /** StopPlanOut */
+        StopPlanOut: {
+            /** Category */
+            category: string;
+            /** Options */
+            options: components["schemas"]["StopOptionOut"][];
         };
         /** ValidationError */
         ValidationError: {

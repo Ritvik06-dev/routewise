@@ -1,5 +1,6 @@
 """Phase 4.3: one call from (start, end, departure time) to scored route alternatives."""
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -11,6 +12,7 @@ from app.safety_routing import MIN_STRENGTH, safety_custom_model, safety_strengt
 from app.sampling import SamplePoint, sample_route
 from app.scoring import RouteScore, ScoringProfile, score_route
 from app.spatial import NearbyPOI, find_pois_along, roads_along
+from app.traffic import cached_traffic_time, departure_bucket, pace_slowdown, traffic_slowdown
 
 
 @dataclass
@@ -19,6 +21,10 @@ class ScoredRoute:
     score: RouteScore
     pois: list[NearbyPOI]          # for the map pins
     samples: list[SamplePoint]
+    # "traffic"      = TomTom timed our exact route
+    # "traffic_area" = TomTom's pace on its own A->B route, applied to ours (fallback)
+    # "estimated"    = no TomTom: our hour-of-day factor
+    timing: str = "estimated"
 
 
 log = logging.getLogger("routewise.engine")
@@ -55,17 +61,52 @@ def evaluate_trip(conn: psycopg.Connection, start: tuple[float, float],
                   vehicle: str = "car") -> list[ScoredRoute]:
     """start/end are (lat, lon). Returns every candidate route, scored."""
     profile = profile or ScoringProfile()
-    # traffic slowdown only applies to motor vehicles; walking/cycling times are realistic
-    slowdown = None if vehicle == "car" else 1.0
+    routes = candidate_routes(start, end, profile, vehicle)
+    slowdowns = (_traffic_slowdowns(routes, departure) if vehicle == "car"
+                 else [(None, "estimated")] * len(routes))
     results = []
-    for route in candidate_routes(start, end, profile, vehicle):
+    for route, (traffic, timing) in zip(routes, slowdowns):
+        # Phase 6.8: TomTom's traffic when we have it; otherwise cars use the hour-of-day
+        # factor (slowdown=None) and walking/cycling times are realistic (1.0)
+        slowdown = traffic if traffic is not None else (None if vehicle == "car" else 1.0)
         samples = sample_route(route.coordinates, route.duration_s, departure,
                                slowdown=slowdown)
         pois = find_pois_along(conn, samples)
         roads = roads_along(conn, samples)
         score = score_route(route, samples, pois, roads, profile)
-        results.append(ScoredRoute(route, score, pois, samples))
+        results.append(ScoredRoute(route, score, pois, samples, timing))
     return results
+
+
+def _traffic_slowdowns(routes: list[Route], departure: datetime) -> list[tuple[float | None, str]]:
+    """(slowdown, timing) per route. One TomTom request per route, in parallel; if TomTom
+    can't rebuild a route, fall back to its pace on its own route between the same points."""
+    if not routes:
+        return []
+    bucket = departure_bucket(departure)
+
+    def exact(route: Route) -> float | None:
+        return traffic_slowdown(
+            cached_traffic_time(tuple(route.coordinates), bucket, route.distance_m),
+            route.duration_s)
+
+    with ThreadPoolExecutor(max_workers=min(4, len(routes))) as pool:
+        exacts = list(pool.map(exact, routes))
+
+    # Fallback, asked ONCE per trip (all candidates share start and end), and only if needed
+    area_result = None
+    if any(s is None for s in exacts):
+        ends = (routes[0].coordinates[0], routes[0].coordinates[-1])
+        area_result = cached_traffic_time(ends, bucket, 0.0, reconstruct=False)
+
+    out = []
+    for route, slowdown in zip(routes, exacts):
+        if slowdown is not None:
+            out.append((slowdown, "traffic"))
+            continue
+        area = pace_slowdown(area_result, route.duration_s, route.distance_m)
+        out.append((area, "traffic_area") if area is not None else (None, "estimated"))
+    return out
 
 
 def pick_fastest_and_safest(results: list[ScoredRoute]) -> tuple[ScoredRoute, ScoredRoute]:
