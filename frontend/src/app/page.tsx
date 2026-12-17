@@ -6,7 +6,7 @@ import {
   compareRoutes, errorMessage, getPersonas, parseIntent,
   type CompareResponse, type ParseResponse, type PersonaOut, type Place,
 } from "@/lib/api";
-import { formatDeparture } from "@/lib/format";
+import { formatDeparture, formatMinutes, MODE_TAGS } from "@/lib/format";
 import { useBottomSheet } from "@/lib/useBottomSheet";
 import { useMapTheme } from "@/lib/useMapTheme";
 import IntentSummary from "@/components/IntentSummary";
@@ -139,11 +139,14 @@ export default function Home() {
             <div className="flex items-center justify-between border-b border-line px-5 py-2 md:hidden">
               <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
                 ◆ {result.same_route ? "Fastest & safest" : "Safest"}
+                <span className="ml-2" title={MODE_TAGS[result.travel_mode]?.label}>
+                  {MODE_TAGS[result.travel_mode]?.icon}
+                </span>
               </span>
               <span className="readout text-sm text-fg">
                 {Math.round(safest.score)}<span className="text-faint">/100</span>
                 <span className="mx-2 text-faint">·</span>
-                {Math.round(safest.minutes)} min
+                {formatMinutes(safest.minutes)}
                 <span className="mx-2 text-faint">·</span>
                 {(safest.distance_m / 1000).toFixed(1)} km
               </span>
@@ -241,6 +244,7 @@ export default function Home() {
                     route={route}
                     label={label}
                     extraMinutes={extra}
+                    mode={result.travel_mode}
                     selected={selectedId === id}
                     onSelect={() => setSelectedId(id)}
                   />
@@ -261,7 +265,7 @@ export default function Home() {
                             : "border-line text-muted hover:border-line-strong hover:text-fg"
                         }`}
                       >
-                        {Math.round(r.score)}/100 · {Math.round(r.minutes)} min
+                        {Math.round(r.score)}/100 · {formatMinutes(r.minutes)}
                       </button>
                     ))}
                   </div>

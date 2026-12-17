@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from app.db import get_conn
 from app.engine import ScoredRoute, choose_routes, evaluate_trip, travel_minutes
-from app.intent import (PERSONA_PRESETS, LLMClient, OllamaClient, ParsedIntent,
+from app.intent import (PERSONA_PRESETS, LLMClient, OllamaClient, ParsedIntent, TravelMode,
                         departure_for, intent_to_profile, parse_intent)
 from app.routing import GRAPHHOPPER_URL
 from app.scoring import ScoringProfile
@@ -172,6 +172,7 @@ class CompareResponse(BaseModel):
     safest_id: int
     same_route: bool
     extra_minutes: float               # safest minus fastest
+    travel_mode: TravelMode            # so the UI can show which mode the times are for
     departure: datetime
     profile: ProfileOut
     routes: list[RouteOut]
@@ -327,4 +328,4 @@ def compare(req: CompareRequest, conn=Depends(get_db)):
         fastest_id=results.index(fastest), safest_id=results.index(safest),
         same_route=fastest is safest,
         extra_minutes=round(travel_minutes(safest) - travel_minutes(fastest), 1),
-        departure=departure, profile=_profile_out(profile), routes=routes)
+        travel_mode=intent.travel_mode, departure=departure, profile=_profile_out(profile), routes=routes)

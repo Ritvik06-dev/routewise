@@ -121,6 +121,11 @@ export interface components {
             /** Extra Minutes */
             extra_minutes: number;
             /**
+             * Travel Mode
+             * @enum {string}
+             */
+            travel_mode: "two_wheeler" | "driving" | "cycling" | "walking";
+            /**
              * Departure
              * Format: date-time
              */

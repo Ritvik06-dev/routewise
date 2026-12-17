@@ -93,6 +93,7 @@ def test_compare_returns_fastest_and_safest(monkeypatch):
     body = r.json()
     assert body["fastest_id"] == 0 and body["safest_id"] == 1
     assert body["same_route"] is False and body["extra_minutes"] > 0
+    assert body["travel_mode"] == "walking"          # the student preset walks
     route = body["routes"][1]
     assert route["geometry"]["type"] == "LineString"
     assert {p["color"] for p in route["pins"]} <= {"red", "blue", "yellow", "green"}

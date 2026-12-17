@@ -1,5 +1,5 @@
 import type { RouteOut } from "@/lib/api";
-import { formatMeters } from "@/lib/format";
+import { formatMeters, formatMinutes, MODE_TAGS, splitMinutes } from "@/lib/format";
 import FactorBars from "./FactorBars";
 
 export type RouteLabel = "Safest" | "Fastest" | "Fastest & Safest" | "Alternative";
@@ -9,6 +9,7 @@ type Props = {
   label: RouteLabel;
   selected: boolean;
   extraMinutes?: number;
+  mode?: string;            // travel mode the times are for, e.g. "driving"
   onSelect: () => void;
 };
 
@@ -19,12 +20,14 @@ function scoreColor(score: number): string {
   return "text-danger";
 }
 
-export default function RouteCard({ route, label, selected, extraMinutes, onSelect }: Props) {
+export default function RouteCard({ route, label, selected, extraMinutes, mode, onSelect }: Props) {
   const isSafe = label === "Safest" || label === "Fastest & Safest";
   // stats arrive as `unknown` from the API types, so convert them to numbers
   const openPlaces = Number(route.stats.open_places ?? 0);
   const longestGap = Number(route.stats.longest_gap_m ?? 0);
   const cameras = Number(route.stats.cameras ?? 0);
+  const time = splitMinutes(route.minutes);
+  const modeTag = mode ? MODE_TAGS[mode] : undefined;
 
   return (
     <button
@@ -40,7 +43,14 @@ export default function RouteCard({ route, label, selected, extraMinutes, onSele
         <span className={`font-mono text-[11px] font-semibold uppercase tracking-[0.16em] ${isSafe ? "text-accent" : "text-muted"}`}>
           {isSafe ? "◆" : "▸"} {label}
         </span>
-        {route.origin === "safety_search" && <span className="hud-label">via safety search</span>}
+        <div className="flex items-center gap-2">
+          {route.origin === "safety_search" && <span className="hud-label">via safety search</span>}
+          {modeTag && (
+            <span className="hud-label rounded-sm border border-line px-1.5 py-0.5 text-fg" title="Travel mode">
+              <span aria-hidden>{modeTag.icon}</span> {modeTag.label}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* main readout: score | time + distance */}
@@ -52,8 +62,14 @@ export default function RouteCard({ route, label, selected, extraMinutes, onSele
           <span className="readout text-sm text-faint">/100</span>
         </div>
         <div className="text-right">
-          <div className="readout text-xl leading-none text-fg">
-            {Math.round(route.minutes)}
+          <div className="readout text-xl leading-none text-fg" aria-label={formatMinutes(route.minutes)}>
+            {time.h > 0 && (
+              <>
+                {time.h}
+                <span className="ml-0.5 mr-1.5 text-[11px] text-muted">H</span>
+              </>
+            )}
+            {time.h > 0 ? String(time.m).padStart(2, "0") : time.m}
             <span className="ml-1 text-[11px] text-muted">MIN</span>
           </div>
           <div className="readout mt-1 text-xs text-muted">{(route.distance_m / 1000).toFixed(1)} KM</div>
@@ -69,7 +85,7 @@ export default function RouteCard({ route, label, selected, extraMinutes, onSele
         <span className="readout text-[11px] text-muted">{Math.round(route.confidence)}%</span>
         {extraMinutes !== undefined && extraMinutes > 0 && (
           <span className="readout ml-2 rounded-sm border border-warn/40 bg-warn/10 px-1.5 py-0.5 text-[10px] uppercase text-warn">
-            +{Math.round(extraMinutes)} min
+            +{formatMinutes(extraMinutes)}
           </span>
         )}
       </div>

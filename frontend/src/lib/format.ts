@@ -27,7 +27,26 @@ export const MODE_LABELS: Record<string, string> = {
 
 // Map and pin colours are theme-dependent: see MAP_PALETTE in src/lib/theme.ts
 
-export const formatMinutes = (m: number) => `${Math.round(m)} min`;
+/** Icon + short label per travel mode, for the route cards and the phone summary. */
+export const MODE_TAGS: Record<string, { icon: string; label: string }> = {
+  two_wheeler: { icon: "🛵", label: "2-wheeler" },
+  driving: { icon: "🚗", label: "Car" },
+  cycling: { icon: "🚲", label: "Cycle" },
+  walking: { icon: "🚶", label: "Walk" },
+};
+
+/** Whole minutes split into hours + minutes: 249 -> { h: 4, m: 9 }. */
+export function splitMinutes(minutes: number): { h: number; m: number } {
+  const total = Math.round(minutes);
+  return { h: Math.floor(total / 60), m: total % 60 };
+}
+
+/** 42 -> "42 min", 60 -> "1 h", 249 -> "4 h 09 min". */
+export function formatMinutes(minutes: number): string {
+  const { h, m } = splitMinutes(minutes);
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, "0")} min`;
+}
 export const formatKm = (meters: number) => `${(meters / 1000).toFixed(1)} km`;
 export const formatMeters = (m: number) =>
   m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`;
